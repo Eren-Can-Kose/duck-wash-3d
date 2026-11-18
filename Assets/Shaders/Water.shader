@@ -1,4 +1,5 @@
-// Simple animated transparent water surface for the tub (expects a flat mesh in the object XZ plane).
+// Simple animated transparent water surface. Ripples are computed in world XZ so any mesh size/scale works;
+// _RippleCenter is the world XZ point the rings spread from (the duck).
 Shader "DuckWash/Water"
 {
     Properties
@@ -8,6 +9,7 @@ Shader "DuckWash/Water"
         _RippleScale ("Ripple Scale", Float) = 28
         _RippleSpeed ("Ripple Speed", Float) = 2.5
         _Highlight ("Highlight", Range(0, 1)) = 0.5
+        _RippleCenter ("Ripple Center (world XZ)", Vector) = (0, 0, 0, 0)
     }
 
     SubShader
@@ -32,6 +34,7 @@ Shader "DuckWash/Water"
                 float _RippleScale;
                 float _RippleSpeed;
                 half _Highlight;
+                float4 _RippleCenter;
             CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; };
@@ -41,7 +44,7 @@ Shader "DuckWash/Water"
             {
                 Varyings output;
                 output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
-                output.xz = input.positionOS.xz;
+                output.xz = TransformObjectToWorld(input.positionOS.xyz).xz - _RippleCenter.xy;
                 return output;
             }
 
