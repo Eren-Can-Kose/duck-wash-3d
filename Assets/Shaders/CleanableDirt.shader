@@ -1,5 +1,6 @@
 // Two-layer "dirty over clean plastic" surface.
-// _MaskTex (R channel, written by CleanableSurface.cs): 0 = dirty, 1 = clean.
+// _MaskTex (R channel, written by CleanableSurface.cs): 0 = dirty, 1 = clean. Sampled with uv2 (unique unwrap);
+// _BaseMap uses uv (may be mirrored/overlapping).
 Shader "DuckWash/CleanableDirt"
 {
     Properties
@@ -56,6 +57,7 @@ Shader "DuckWash/CleanableDirt"
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
                 float2 uv : TEXCOORD0;
+                float2 maskUV : TEXCOORD1;
             };
 
             struct Varyings
@@ -65,6 +67,7 @@ Shader "DuckWash/CleanableDirt"
                 float3 positionWS : TEXCOORD1;
                 float3 normalWS : TEXCOORD2;
                 float3 positionOS : TEXCOORD3;
+                float2 maskUV : TEXCOORD4;
             };
 
             float Hash(float3 p)
@@ -100,6 +103,7 @@ Shader "DuckWash/CleanableDirt"
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
                 output.positionOS = input.positionOS.xyz;
                 output.uv = input.uv;
+                output.maskUV = input.maskUV;
                 return output;
             }
 
@@ -108,7 +112,7 @@ Shader "DuckWash/CleanableDirt"
                 float3 n = normalize(input.normalWS);
                 float3 v = GetWorldSpaceNormalizeViewDir(input.positionWS);
 
-                half mask = SAMPLE_TEXTURE2D(_MaskTex, sampler_MaskTex, input.uv).r;
+                half mask = SAMPLE_TEXTURE2D(_MaskTex, sampler_MaskTex, input.maskUV).r;
                 float noise = Fbm(input.positionOS * _DirtNoiseScale);
 
                 // Dirt erodes through the noise so edges look organic instead of a soft blur.

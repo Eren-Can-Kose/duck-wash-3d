@@ -8,12 +8,14 @@ namespace DuckWash.Cleaning
     /// Owns the dirt mask of one mesh. The mask lives in UV space (one texel per surface point),
     /// but brushing happens in object space so strokes are seamless across UV seams and
     /// independent of UV density. Progress counts only texels that map to the surface.
+    /// The mask uses the mesh's second UV set (uv2), which must be a non-overlapping unwrap:
+    /// texture UVs (uv) are often mirrored, e.g. both wings sharing one patch of texture.
     /// </summary>
     [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer), typeof(MeshCollider))]
     public class CleanableSurface : MonoBehaviour
     {
         const int MaskResolution = 256;
-        const float CompleteThreshold = 0.9f;
+        const float CompleteThreshold = 0.85f;
         // Texels facing away from the hit normal are skipped so thin parts are not cleaned through.
         const float MinNormalDot = 0.2f;
         // Texels of empty UV space next to islands copy their neighbour, hiding seams under bilinear filtering.
@@ -45,9 +47,9 @@ namespace DuckWash.Cleaning
         void Awake()
         {
             var mesh = GetComponent<MeshFilter>().sharedMesh;
-            if (mesh == null || !mesh.isReadable || mesh.uv.Length == 0)
+            if (mesh == null || !mesh.isReadable || mesh.uv2.Length == 0)
             {
-                Debug.LogError($"{name}: CleanableSurface needs a readable mesh with UVs (enable Read/Write in import settings).", this);
+                Debug.LogError($"{name}: CleanableSurface needs a readable mesh with a non-overlapping uv2 set (enable Read/Write and Generate Lightmap UVs).", this);
                 enabled = false;
                 return;
             }
@@ -173,7 +175,7 @@ namespace DuckWash.Cleaning
 
             Vector3[] vertices = mesh.vertices;
             Vector3[] normals = mesh.normals;
-            Vector2[] uvs = mesh.uv;
+            Vector2[] uvs = mesh.uv2;
             int[] triangles = mesh.triangles;
 
             var owner = new int[n * n];

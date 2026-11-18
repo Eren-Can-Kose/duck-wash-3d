@@ -23,6 +23,7 @@ namespace DuckWash.UI
         [SerializeField] float popupRise = 220f;
 
         float coinPunchTime = -1f;
+        int shownCoinsPerDuck = -1;
 
         void OnEnable()
         {
@@ -43,6 +44,7 @@ namespace DuckWash.UI
             progressFill.anchorMax = new Vector2(progress, 1f);
 
             if (controlsHint.activeSelf && station.DucksCleaned > 0) controlsHint.SetActive(false);
+            if (station.CoinsPerDuck != shownCoinsPerDuck) SetCoinText(wallet.Coins);
 
             if (coinPunchTime >= 0f)
             {
@@ -88,6 +90,12 @@ namespace DuckWash.UI
             Destroy(popup.gameObject);
         }
 
-        void SetCoinText(int coins) => coinText.text = coins.ToString("N0");
+        /// <summary>Total coins, with what the current duck pays in brackets: "1,250 (+12)".</summary>
+        void SetCoinText(int coins)
+        {
+            shownCoinsPerDuck = station.CoinsPerDuck;
+            int smallSize = Mathf.RoundToInt(coinText.fontSize * 0.6f);
+            coinText.text = $"{coins:N0} <size={smallSize}><color=#FFF3B0>(+{shownCoinsPerDuck:N0})</color></size>";
+        }
     }
 }

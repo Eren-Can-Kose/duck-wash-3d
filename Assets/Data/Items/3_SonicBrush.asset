@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ff5b1241865e3644cb2a5f732006ecdf, type: 3}
+  m_Name: 3_SonicBrush
+  m_EditorClassIdentifier: Assembly-CSharp::DuckWash.Items.ItemDefinition
+  id: sonic_brush
+  title: "Sonic F\u0131r\xE7a"
+  description: "\u0130nat\xE7\u0131 \xE7amurlar\u0131 saniyeler i\xE7inde kald\u0131r\u0131r. G\xFC\xE7 x2,5 \xB7 Alan x1,2"
+  kind: 0
+  cost: 2000
+  strengthMultiplier: 2.5
+  radiusMultiplier: 1.2
+  model: {fileID: 5176300173822676791, guid: 1291c04a66458bf48b4675c4b371e1b8, type: 3}

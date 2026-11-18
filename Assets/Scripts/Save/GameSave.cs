@@ -1,35 +1,42 @@
 using DuckWash.Economy;
+using DuckWash.Items;
 using DuckWash.Upgrades;
 using UnityEngine;
 
 namespace DuckWash.Save
 {
     /// <summary>
-    /// Persists coins and upgrade levels in PlayerPrefs. Loads on Awake, writes on every change,
+    /// Persists coins, upgrade levels and market items in PlayerPrefs. Loads on Awake, writes on every change,
     /// and flushes to disk when the app is paused or closed (mobile apps are usually killed while paused).
     /// </summary>
     public class GameSave : MonoBehaviour
     {
         const string CoinsKey = "coins";
         const string UpgradeKeyPrefix = "upgrade.";
+        const string ItemKeyPrefix = "item.";
+        const string EquippedToolKey = "equipped_tool";
 
         [SerializeField] Wallet wallet;
         [SerializeField] UpgradeManager upgrades;
+        [SerializeField] ItemManager items;
 
         void Awake()
         {
             wallet.Load(PlayerPrefs.GetInt(CoinsKey, 0));
             foreach (UpgradeDefinition upgrade in upgrades.Definitions)
                 upgrades.SetLevel(upgrade, PlayerPrefs.GetInt(UpgradeKeyPrefix + upgrade.Id, 0));
+            items.Load(item => PlayerPrefs.GetInt(ItemKeyPrefix + item.Id, 0) == 1, PlayerPrefs.GetString(EquippedToolKey, ""));
 
             wallet.Changed += SaveCoins;
             upgrades.Changed += SaveUpgrades;
+            items.Changed += SaveItems;
         }
 
         void OnDestroy()
         {
             wallet.Changed -= SaveCoins;
             upgrades.Changed -= SaveUpgrades;
+            items.Changed -= SaveItems;
         }
 
         void OnApplicationPause(bool paused)
@@ -50,12 +57,22 @@ namespace DuckWash.Save
                 PlayerPrefs.SetInt(UpgradeKeyPrefix + upgrade.Id, upgrades.GetLevel(upgrade));
         }
 
+        void SaveItems()
+        {
+            foreach (ItemDefinition item in items.Items)
+                PlayerPrefs.SetInt(ItemKeyPrefix + item.Id, items.IsOwned(item) ? 1 : 0);
+            PlayerPrefs.SetString(EquippedToolKey, items.EquippedTool != null ? items.EquippedTool.Id : "");
+        }
+
         [ContextMenu("Kaydı Sil (Delete Save)")]
         void DeleteSave()
         {
             PlayerPrefs.DeleteKey(CoinsKey);
             foreach (UpgradeDefinition upgrade in upgrades.Definitions)
                 PlayerPrefs.DeleteKey(UpgradeKeyPrefix + upgrade.Id);
+            foreach (ItemDefinition item in items.Items)
+                PlayerPrefs.DeleteKey(ItemKeyPrefix + item.Id);
+            PlayerPrefs.DeleteKey(EquippedToolKey);
             PlayerPrefs.Save();
             Debug.Log("Duck Wash save deleted. Restart Play mode to start fresh.");
         }

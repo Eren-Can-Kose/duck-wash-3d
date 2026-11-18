@@ -1,0 +1,37 @@
+using UnityEngine;
+
+namespace DuckWash.Items
+{
+    /// <summary>
+    /// A one-time purchase in the market. Tools are mutually exclusive (one is held at a time);
+    /// facilities are permanent and all owned facilities stack.
+    /// </summary>
+    [CreateAssetMenu(menuName = "Duck Wash/Item Definition", fileName = "Item")]
+    public class ItemDefinition : ScriptableObject
+    {
+        public enum ItemKind { Tool, Facility }
+
+        [SerializeField, Tooltip("Stable save key. Do not change after release.")] string id = "item";
+        [SerializeField] string title = "Item";
+        [SerializeField, TextArea] string description = "";
+        [SerializeField] ItemKind kind = ItemKind.Tool;
+        [SerializeField, Min(0), Tooltip("0 = owned from the start.")] int cost = 100;
+
+        [Header("Effect (multiplies the upgraded brush values)")]
+        [SerializeField, Min(0f)] float strengthMultiplier = 1f;
+        [SerializeField, Min(0f)] float radiusMultiplier = 1f;
+
+        [Header("Visual")]
+        [SerializeField, Tooltip("Tools: held at the brush point while scrubbing. Facilities: placed in the scene once owned.")]
+        GameObject model;
+
+        public string Id => id;
+        public string Title => title;
+        public string Description => description;
+        public ItemKind Kind => kind;
+        public int Cost => cost;
+        public float StrengthMultiplier => strengthMultiplier;
+        public float RadiusMultiplier => radiusMultiplier;
+        public GameObject Model => model;
+    }
+}

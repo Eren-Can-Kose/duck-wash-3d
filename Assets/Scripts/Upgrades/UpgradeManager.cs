@@ -3,13 +3,15 @@ using System.Collections.Generic;
 using DuckWash.Cleaning;
 using DuckWash.Economy;
 using DuckWash.Gameplay;
+using DuckWash.Items;
+using DuckWash.Items;
 using UnityEngine;
 
 namespace DuckWash.Upgrades
 {
     /// <summary>
     /// Owns upgrade levels, sells upgrades for coins and pushes the resulting values into the
-    /// systems they affect (brush strength, brush radius, coins per duck).
+    /// systems they affect (brush strength, brush radius, coins per duck), combined with market item multipliers.
     /// </summary>
     public class UpgradeManager : MonoBehaviour
     {
@@ -20,6 +22,7 @@ namespace DuckWash.Upgrades
         [SerializeField] Wallet wallet;
         [SerializeField] CleaningBrush brush;
         [SerializeField] WashStation station;
+        [SerializeField, Tooltip("Market items multiply the upgraded brush values.")] ItemManager items;
 
         readonly Dictionary<UpgradeDefinition, int> levels = new Dictionary<UpgradeDefinition, int>();
 
@@ -33,6 +36,16 @@ namespace DuckWash.Upgrades
                 yield return brushRadius;
                 yield return duckValue;
             }
+        }
+
+        void OnEnable()
+        {
+            items.Changed += Apply;
+        }
+
+        void OnDisable()
+        {
+            items.Changed -= Apply;
         }
 
         void Start()
@@ -63,8 +76,8 @@ namespace DuckWash.Upgrades
 
         void Apply()
         {
-            brush.Strength = cleaningPower.ValueAt(GetLevel(cleaningPower));
-            brush.Radius = brushRadius.ValueAt(GetLevel(brushRadius));
+            brush.Strength = cleaningPower.ValueAt(GetLevel(cleaningPower)) * items.StrengthMultiplier;
+            brush.Radius = brushRadius.ValueAt(GetLevel(brushRadius)) * items.RadiusMultiplier;
             station.CoinsPerDuck = Mathf.RoundToInt(duckValue.ValueAt(GetLevel(duckValue)));
         }
     }

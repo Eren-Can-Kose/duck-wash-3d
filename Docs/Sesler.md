@@ -9,7 +9,7 @@ Her yeni ses gerektiren özellik eklendiğinde bu liste güncellenir.
 
 | # | Ses | Ne zaman çalar | Tür | Bağlanacağı yer |
 |---|-----|----------------|-----|-----------------|
-| 1 | Vik-vik (lastik ördek sıkma) | Ördek %90 temizlenip tamamlanınca | Tek seferlik, ~0.3–0.6 sn | `WashStation` → **Squeak Clip** |
+| 1 | Vik-vik (lastik ördek sıkma) | Ördek %85 temizlenip tamamlanınca | Tek seferlik, ~0.3–0.6 sn | `WashStation` → **Squeak Clip** |
 | 2 | Fırçalama / köpüklü su | Parmak ördeğin üstünde sürterken, sürekli | **Döngü (loop)**, 1–3 sn, başı ve sonu kesintisiz birleşmeli | `Feedback` objesindeki **Audio Source** → **Audio Clip** |
 
 ## İleride gerekecek olanlar (henüz kodda yeri yok)
@@ -18,8 +18,11 @@ Her yeni ses gerektiren özellik eklendiğinde bu liste güncellenir.
 |---|-----|----------------|
 | 3 | Su sıçraması | Ördek küvete düşünce |
 | 4 | Altın kazanma | "+altın" yazısı çıkınca |
-| 5 | Yükseltme satın alma | Dükkanda bir kart alınınca |
-| 6 | Düğme dokunuşu | Arayüz düğmelerine basınca |
+| 5 | Satın alma (kasa sesi) | Markette yükseltme veya eşya alınınca |
+| 6 | Düğme dokunuşu | Market açma/kapama, sekme değiştirme, eşya kuşanma |
 | 7 | Boss geliş | Boss ördek gelirken (Aşama 5) |
 | 8 | Nadir ördek bulma | Altın/Neon ördek çıkınca (Aşama 5) |
 | 9 | Arka plan müziği | Oyun boyunca, sakin, döngü |
+| 10 | Basınçlı su püskürtme (loop) | Basınçlı Yıkama Tabancası ile sürterken (#2'nin yerine) |
+| 11 | Elektrikli vızıltı (loop) | Sonic Fırça ile sürterken (#2'nin yerine) |
+| 12 | Kazan kaynama / buhar | Sıcak Su Kazanı alınınca (tek seferlik) ve hafif ortam sesi |
