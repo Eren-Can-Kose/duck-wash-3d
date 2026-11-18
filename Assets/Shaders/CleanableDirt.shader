@@ -4,7 +4,8 @@ Shader "DuckWash/CleanableDirt"
 {
     Properties
     {
-        _CleanColor ("Clean Color", Color) = (1, 0.82, 0.1, 1)
+        _CleanColor ("Clean Color (tint)", Color) = (1, 0.82, 0.1, 1)
+        _BaseMap ("Clean Texture", 2D) = "white" {}
         _CleanSpecular ("Clean Specular", Range(0, 2)) = 0.9
         _CleanGloss ("Clean Gloss", Range(4, 256)) = 80
         _DirtColor ("Dirt Color", Color) = (0.36, 0.25, 0.13, 1)
@@ -34,6 +35,7 @@ Shader "DuckWash/CleanableDirt"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _CleanColor;
+                float4 _BaseMap_ST;
                 half _CleanSpecular;
                 half _CleanGloss;
                 half4 _DirtColor;
@@ -46,6 +48,8 @@ Shader "DuckWash/CleanableDirt"
 
             TEXTURE2D(_MaskTex);
             SAMPLER(sampler_MaskTex);
+            TEXTURE2D(_BaseMap);
+            SAMPLER(sampler_BaseMap);
 
             struct Attributes
             {
@@ -110,7 +114,8 @@ Shader "DuckWash/CleanableDirt"
                 // Dirt erodes through the noise so edges look organic instead of a soft blur.
                 half clean = smoothstep(noise * 0.6, noise * 0.6 + 0.4, mask);
                 half3 dirt = lerp(_DirtColorDark.rgb, _DirtColor.rgb, noise);
-                half3 albedo = lerp(dirt, _CleanColor.rgb, clean);
+                half3 cleanAlbedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, TRANSFORM_TEX(input.uv, _BaseMap)).rgb * _CleanColor.rgb;
+                half3 albedo = lerp(dirt, cleanAlbedo, clean);
 
                 Light light = GetMainLight();
                 half ndotl = saturate(dot(n, light.direction));
