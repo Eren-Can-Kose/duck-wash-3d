@@ -14,6 +14,7 @@ namespace DuckWash.Items
         [SerializeField, Tooltip("Stable save key. Do not change after release.")] string id = "item";
         [SerializeField] string title = "Item";
         [SerializeField, TextArea] string description = "";
+        [SerializeField] Sprite icon;
         [SerializeField] ItemKind kind = ItemKind.Tool;
         [SerializeField, Min(0), Tooltip("0 = owned from the start.")] int cost = 100;
 
@@ -28,6 +29,7 @@ namespace DuckWash.Items
         public string Id => id;
         public string Title => title;
         public string Description => description;
+        public Sprite Icon => icon;
         public ItemKind Kind => kind;
         public int Cost => cost;
         public float StrengthMultiplier => strengthMultiplier;

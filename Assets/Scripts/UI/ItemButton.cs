@@ -1,32 +1,28 @@
 using DuckWash.Economy;
 using DuckWash.Items;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace DuckWash.UI
 {
-    /// <summary>One market item card: buys the item, or equips an owned tool when tapped.</summary>
-    [RequireComponent(typeof(Button))]
+    /// <summary>One shop row for a market item: its button buys the item, or equips an owned tool.</summary>
     public class ItemButton : MonoBehaviour
     {
         [SerializeField] ItemDefinition item;
         [SerializeField] ItemManager manager;
         [SerializeField] Wallet wallet;
-        [SerializeField] Text titleText;
-        [SerializeField] Text descriptionText;
-        [SerializeField] Text statusText;
-        [SerializeField, Tooltip("Shown next to the price only while the item is for sale.")] GameObject coinIcon;
-
-        Button button;
-
-        void Awake()
-        {
-            button = GetComponent<Button>();
-        }
+        [SerializeField] Image iconImage;
+        [SerializeField] TMP_Text titleText;
+        [SerializeField] TMP_Text descriptionText;
+        [SerializeField] Button actionButton;
+        [SerializeField] TMP_Text actionLabel;
+        [SerializeField, Tooltip("Coin icon + price, shown only while the item is for sale.")] GameObject priceGroup;
+        [SerializeField] TMP_Text costText;
 
         void OnEnable()
         {
-            button.onClick.AddListener(OnClick);
+            actionButton.onClick.AddListener(OnClick);
             wallet.Changed += OnCoinsChanged;
             manager.Changed += Refresh;
             Refresh();
@@ -34,7 +30,7 @@ namespace DuckWash.UI
 
         void OnDisable()
         {
-            button.onClick.RemoveListener(OnClick);
+            actionButton.onClick.RemoveListener(OnClick);
             wallet.Changed -= OnCoinsChanged;
             manager.Changed -= Refresh;
         }
@@ -49,26 +45,29 @@ namespace DuckWash.UI
 
         void Refresh()
         {
+            iconImage.sprite = item.Icon;
             titleText.text = item.Title;
             descriptionText.text = item.Description;
 
             bool owned = manager.IsOwned(item);
             bool isTool = item.Kind == ItemDefinition.ItemKind.Tool;
-            if (coinIcon != null) coinIcon.SetActive(!owned);
+            priceGroup.SetActive(!owned);
+            costText.text = item.Cost.ToString("N0");
+
             if (!owned)
             {
-                statusText.text = item.Cost.ToString("N0");
-                button.interactable = wallet.Coins >= item.Cost;
+                actionLabel.text = "Satın Al";
+                actionButton.interactable = wallet.Coins >= item.Cost;
             }
             else if (isTool && manager.EquippedTool != item)
             {
-                statusText.text = "KUŞAN";
-                button.interactable = true;
+                actionLabel.text = "Kuşan";
+                actionButton.interactable = true;
             }
             else
             {
-                statusText.text = isTool ? "KULLANILIYOR" : "SAHİPSİN";
-                button.interactable = false;
+                actionLabel.text = isTool ? "Kullanılıyor" : "Sahipsin";
+                actionButton.interactable = false;
             }
         }
     }

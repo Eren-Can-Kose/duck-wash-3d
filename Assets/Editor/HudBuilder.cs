@@ -11,7 +11,7 @@ using UnityEngine.UI;
 /// <summary>
 /// Builds the restyled UI under the "HUD" canvas in Game.unity (Duck Wash/Build UI).
 /// Each section it owns is destroyed and recreated, so running it again gives the same hierarchy.
-/// The old MarketPanel subtree is left alone (only its open button is rewired).
+/// Sibling order: HUD widgets, coin popup template, then modals (shop) so they cover the HUD.
 /// </summary>
 public static class HudBuilder
 {
@@ -61,7 +61,8 @@ public static class HudBuilder
 
         LoadAssets();
         ConfigureCanvas(hud);
-        BuildHud(hud);
+        Button shopButton = BuildHud(hud);
+        BuildShop(hud, shopButton);
         EditorSceneManager.MarkSceneDirty(hud.scene);
         Debug.Log("HudBuilder: UI built.");
     }
@@ -86,13 +87,12 @@ public static class HudBuilder
 
     // ───────────────────────────── HUD ─────────────────────────────
 
-    static void BuildHud(GameObject hud)
+    static Button BuildHud(GameObject hud)
     {
         Transform root = hud.transform;
         DestroyChildren(root, OwnedHudSections);
 
         var gameHud = hud.GetComponent<GameHUD>();
-        var market = hud.GetComponent<MarketPanel>();
         var hudSo = new SerializedObject(gameHud);
         var wallet = hudSo.FindProperty("wallet").objectReferenceValue as Wallet;
 
@@ -235,21 +235,291 @@ public static class HudBuilder
         hudSo.FindProperty("coinPopupTemplate").objectReferenceValue = popup;
         hudSo.ApplyModifiedPropertiesWithoutUndo();
 
-        // The (old) shop opens from the new Dükkan button
-        var marketSo = new SerializedObject(market);
-        marketSo.FindProperty("openButton").objectReferenceValue = shop;
-        marketSo.ApplyModifiedPropertiesWithoutUndo();
-
-        // Order: HUD widgets, popup template, then the shop panel last so modals cover the HUD.
+        // Order: HUD widgets, popup template; modals are appended after these by later sections.
         topBar.SetSiblingIndex(0);
         card.SetSiblingIndex(1);
         hint.SetSiblingIndex(2);
         bottomBar.SetSiblingIndex(3);
         popup.transform.SetSiblingIndex(4);
-        var panelGo = marketSo.FindProperty("panel").objectReferenceValue as GameObject;
-        if (panelGo != null && panelGo.transform.parent == root) panelGo.transform.SetAsLastSibling();
 
         LayoutRebuilder.ForceRebuildLayoutImmediate(hud.GetComponent<RectTransform>());
+        return shop;
+    }
+
+    // ───────────────────────────── Shop (Dükkan) ─────────────────────────────
+
+    static readonly Color Slate50 = Hex(0xF8FAFC);
+    static readonly Color Sky100 = Hex(0xE0F2FE);
+    static readonly Color Sky500 = Hex(0x0EA5E9);
+    static readonly Color Amber50 = Hex(0xFFFBEB);
+    static readonly Color Amber200 = Hex(0xFDE68A);
+    static readonly Color Amber900 = Hex(0x78350F);
+
+    const float ModalWidth = 1040f;
+    const float RowHeight = 220f;
+
+    static void BuildShop(GameObject hud, Button openButton)
+    {
+        Transform root = hud.transform;
+        DestroyChildren(root, new[] { "MarketPanel" });
+
+        var market = hud.GetComponent<MarketPanel>();
+        var hudSo = new SerializedObject(hud.GetComponent<GameHUD>());
+        var wallet = hudSo.FindProperty("wallet").objectReferenceValue as Wallet;
+        var upgrades = Object.FindAnyObjectByType<UpgradeManager>();
+        var items = Object.FindAnyObjectByType<ItemManager>();
+
+        // Full-screen dim backdrop: a raycast target, so touches never reach the duck while the shop is open.
+        RectTransform panel = Panel("MarketPanel", root, null, new Color(Slate900.r, Slate900.g, Slate900.b, 0.6f), 0f);
+        panel.GetComponent<Image>().raycastTarget = true;
+        Place(panel, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+
+        // Modal: sky-200 border, white body, anchored to the bottom like the prototype on phones.
+        RectTransform modal = Panel("Modal", panel, roundRect, UiPalette.Sky200, 56f);
+        modal.anchorMin = modal.anchorMax = new Vector2(0.5f, 0f);
+        modal.pivot = new Vector2(0.5f, 0f);
+        modal.sizeDelta = new Vector2(ModalWidth, 1500f);
+        modal.anchoredPosition = new Vector2(0f, 30f);
+        RectTransform body = Panel("Body", modal, roundRect, Color.white, 48f);
+        Place(body, Vector2.zero, Vector2.one, new Vector2(8f, 8f), new Vector2(-8f, -8f));
+
+        // Header
+        Icon("Icon", body, "cart", 84f, Vector2.zero).rectTransform.Let(r => Anchor(r, new Vector2(0f, 1f), new Vector2(84f, -84f), new Vector2(84f, 84f)));
+        TMP_Text title = Text("Title", body, "Dükkan", 56f, UiPalette.Slate800, bold, TextAlignmentOptions.MidlineLeft);
+        Anchor(title.rectTransform, new Vector2(0f, 1f), new Vector2(440f, -64f), new Vector2(560f, 64f));
+        TMP_Text subtitle = Text("Subtitle", body, "Ekipmanını ve otomasyonu geliştir", 30f, Slate400, semiBold, TextAlignmentOptions.MidlineLeft);
+        Anchor(subtitle.rectTransform, new Vector2(0f, 1f), new Vector2(440f, -112f), new Vector2(560f, 40f));
+        Button close = CircleButton("CloseButton", body, 90f, UiPalette.Rose500);
+        Anchor((RectTransform)close.transform, new Vector2(1f, 1f), new Vector2(-84f, -84f), new Vector2(90f, 90f));
+        TMP_Text x = Text("X", close.transform, "X", 44f, Color.white, bold, TextAlignmentOptions.Center);
+        Place(x.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        RectTransform divider = Panel("Divider", body, null, UiPalette.Slate100, 0f);
+        Anchor(divider, new Vector2(0.5f, 1f), new Vector2(0f, -160f), new Vector2(ModalWidth - 80f, 4f));
+
+        // Balance row
+        RectTransform balance = Panel("Balance", body, roundRect, Amber200, 36f);
+        Anchor(balance, new Vector2(0.5f, 1f), new Vector2(0f, -232f), new Vector2(ModalWidth - 80f, 96f));
+        RectTransform balanceFill = Panel("Fill", balance, roundRect, Amber50, 32f);
+        Place(balanceFill, Vector2.zero, Vector2.one, new Vector2(4f, 4f), new Vector2(-4f, -4f));
+        TMP_Text balanceLabel = Text("Label", balance, "Mevcut Altın Bakiyesi:", 32f, Amber900, bold, TextAlignmentOptions.MidlineLeft);
+        Place(balanceLabel.rectTransform, Vector2.zero, Vector2.one, new Vector2(32f, 0f), new Vector2(-300f, 0f));
+        TMP_Text balanceValue = Text("Value", balance, "0", 40f, UiPalette.Amber700, bold, TextAlignmentOptions.MidlineRight);
+        Place(balanceValue.rectTransform, Vector2.zero, Vector2.one, new Vector2(400f, 0f), new Vector2(-96f, 0f));
+        Icon("Coin", balance, "coin", 52f, Vector2.zero).rectTransform.Let(r => Anchor(r, new Vector2(1f, 0.5f), new Vector2(-52f, 0f), new Vector2(52f, 52f)));
+
+        // Tabs: white 3D pills; the selected one shows an amber highlight face.
+        string[] tabNames = { "Güçlendirmeler", "Eşyalar" };
+        var tabs = new Button[2];
+        var highlights = new GameObject[2];
+        for (int i = 0; i < 2; i++)
+        {
+            Button tab = Button3D("Tab" + i, body, new Vector2(470f, 110f), Color.white, UiPalette.Slate100, Slate400, UiPalette.Sky200, 6f);
+            Anchor((RectTransform)tab.transform, new Vector2(0.5f, 1f), new Vector2(i == 0 ? -245f : 245f, -360f), new Vector2(470f, 110f));
+            RectTransform face = Face(tab);
+            RectTransform highlight = Panel("Active", face, roundRect, Color.white, CardRadius - 6f);
+            Place(highlight, Vector2.zero, Vector2.one, new Vector2(6f, 6f), new Vector2(-6f, -6f));
+            highlight.gameObject.AddComponent<UiGradient>().Set(UiGradient.Direction.Vertical, UiPalette.Amber300, UiPalette.Amber500);
+            TMP_Text label = Text("Label", face, tabNames[i], 40f, UiPalette.Slate800, bold, TextAlignmentOptions.Center);
+            Place(label.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            tabs[i] = tab;
+            highlights[i] = highlight.gameObject;
+        }
+
+        // Pages: scrolling lists of rows.
+        RectTransform upgradesPage = ScrollPage("UpgradesPage", body, out RectTransform upgradeList);
+        RectTransform itemsPage = ScrollPage("ItemsPage", body, out RectTransform itemList);
+
+        foreach (UpgradeDefinition upgrade in upgrades.Definitions)
+        {
+            RectTransform row = Row("Row_" + upgrade.Id, upgradeList, out Image icon, out TMP_Text rowTitle, out TMP_Text desc);
+            TMP_Text level = LevelPill(row);
+            Button buy = ActionButton(row, "Yükselt", out TMP_Text _, out GameObject _, out TMP_Text cost);
+
+            var view = row.gameObject.AddComponent<UpgradeButton>();
+            var so = new SerializedObject(view);
+            so.FindProperty("upgrade").objectReferenceValue = upgrade;
+            so.FindProperty("manager").objectReferenceValue = upgrades;
+            so.FindProperty("wallet").objectReferenceValue = wallet;
+            so.FindProperty("iconImage").objectReferenceValue = icon;
+            so.FindProperty("titleText").objectReferenceValue = rowTitle;
+            so.FindProperty("levelText").objectReferenceValue = level;
+            so.FindProperty("descriptionText").objectReferenceValue = desc;
+            so.FindProperty("costText").objectReferenceValue = cost;
+            so.FindProperty("buyButton").objectReferenceValue = buy;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        foreach (ItemDefinition item in items.Items)
+        {
+            RectTransform row = Row("Row_" + item.Id, itemList, out Image icon, out TMP_Text rowTitle, out TMP_Text desc);
+            Button action = ActionButton(row, "Satın Al", out TMP_Text actionLabel, out GameObject price, out TMP_Text cost);
+
+            var view = row.gameObject.AddComponent<ItemButton>();
+            var so = new SerializedObject(view);
+            so.FindProperty("item").objectReferenceValue = item;
+            so.FindProperty("manager").objectReferenceValue = items;
+            so.FindProperty("wallet").objectReferenceValue = wallet;
+            so.FindProperty("iconImage").objectReferenceValue = icon;
+            so.FindProperty("titleText").objectReferenceValue = rowTitle;
+            so.FindProperty("descriptionText").objectReferenceValue = desc;
+            so.FindProperty("actionButton").objectReferenceValue = action;
+            so.FindProperty("actionLabel").objectReferenceValue = actionLabel;
+            so.FindProperty("priceGroup").objectReferenceValue = price;
+            so.FindProperty("costText").objectReferenceValue = cost;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        var marketSo = new SerializedObject(market);
+        marketSo.FindProperty("panel").objectReferenceValue = panel.gameObject;
+        marketSo.FindProperty("openButton").objectReferenceValue = openButton;
+        marketSo.FindProperty("closeButton").objectReferenceValue = close;
+        SetArray(marketSo.FindProperty("tabButtons"), tabs);
+        SetArray(marketSo.FindProperty("tabHighlights"), highlights);
+        SetArray(marketSo.FindProperty("pages"), new Object[] { upgradesPage.gameObject, itemsPage.gameObject });
+        marketSo.FindProperty("wallet").objectReferenceValue = wallet;
+        marketSo.FindProperty("balanceText").objectReferenceValue = balanceValue;
+        marketSo.ApplyModifiedPropertiesWithoutUndo();
+
+        // Edit-mode preview state: first tab selected, panel hidden (MarketPanel.Awake does the same at runtime).
+        upgradesPage.gameObject.SetActive(true);
+        itemsPage.gameObject.SetActive(false);
+        highlights[1].SetActive(false);
+        panel.SetAsLastSibling();
+        panel.gameObject.SetActive(false);
+    }
+
+    /// <summary>Viewport (masked) + vertical list below the tabs; returns the page root and its content.</summary>
+    static RectTransform ScrollPage(string name, Transform parent, out RectTransform content)
+    {
+        RectTransform page = Rect(name, parent);
+        Place(page, Vector2.zero, Vector2.one, new Vector2(32f, 32f), new Vector2(-32f, -440f));
+        var scroll = page.gameObject.AddComponent<ScrollRect>();
+        scroll.horizontal = false;
+        scroll.movementType = ScrollRect.MovementType.Clamped;
+        scroll.scrollSensitivity = 40f;
+
+        RectTransform viewport = Rect("Viewport", page);
+        Place(viewport, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        viewport.gameObject.AddComponent<RectMask2D>();
+        var hit = viewport.gameObject.AddComponent<Image>();
+        hit.color = new Color(1f, 1f, 1f, 0f);
+
+        content = Rect("Content", viewport);
+        content.anchorMin = new Vector2(0f, 1f);
+        content.anchorMax = new Vector2(1f, 1f);
+        content.pivot = new Vector2(0.5f, 1f);
+        content.offsetMin = content.offsetMax = Vector2.zero;
+        var list = content.gameObject.AddComponent<VerticalLayoutGroup>();
+        list.spacing = 24f;
+        list.padding = new RectOffset(0, 0, 0, 24);
+        list.childControlWidth = list.childControlHeight = true;
+        list.childForceExpandWidth = true;
+        list.childForceExpandHeight = false;
+        content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        scroll.viewport = viewport;
+        scroll.content = content;
+        return page;
+    }
+
+    /// <summary>Shop row: slate card, sky icon tile on the left, title + description in the middle.</summary>
+    static RectTransform Row(string name, Transform list, out Image icon, out TMP_Text title, out TMP_Text description)
+    {
+        RectTransform row = Panel(name, list, roundRect, UiPalette.Slate100, 40f);
+        Layout(row.gameObject, -1f, RowHeight, 1f);
+        RectTransform fill = Panel("Fill", row, roundRect, Slate50, 36f);
+        Place(fill, Vector2.zero, Vector2.one, new Vector2(4f, 4f), new Vector2(-4f, -4f));
+
+        RectTransform tile = Panel("IconTile", row, roundRect, Sky100, 36f);
+        Anchor(tile, new Vector2(0f, 0.5f), new Vector2(98f, 0f), new Vector2(136f, 136f));
+        icon = Icon("Icon", tile, "sparkles", 92f, Vector2.zero);
+
+        title = Text("Title", row, "", 38f, UiPalette.Slate800, bold, TextAlignmentOptions.BottomLeft);
+        title.enableAutoSizing = true;
+        title.fontSizeMin = 28f;
+        title.fontSizeMax = 38f;
+        title.overflowMode = TextOverflowModes.Ellipsis;
+        Place(title.rectTransform, new Vector2(0f, 0.5f), new Vector2(1f, 1f), new Vector2(190f, 14f), new Vector2(-400f, -24f));
+
+        description = Text("Description", row, "", 28f, UiPalette.Slate500, semiBold, TextAlignmentOptions.TopLeft);
+        description.textWrappingMode = TextWrappingModes.Normal;
+        description.overflowMode = TextOverflowModes.Ellipsis;
+        description.lineSpacing = -8f;
+        Place(description.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0.5f), new Vector2(190f, 20f), new Vector2(-270f, 0f));
+        return row;
+    }
+
+    /// <summary>Sky-500 "Sv.N" pill to the right of the row title.</summary>
+    static TMP_Text LevelPill(RectTransform row)
+    {
+        RectTransform pillRect = Panel("Level", row, pill, Sky500, 24f);
+        pillRect.anchorMin = pillRect.anchorMax = new Vector2(1f, 1f);
+        pillRect.pivot = new Vector2(0f, 1f);
+        pillRect.sizeDelta = new Vector2(112f, 48f);
+        pillRect.anchoredPosition = new Vector2(-388f, -42f);
+        TMP_Text level = Text("Text", pillRect, "Sv.1", 28f, Color.white, bold, TextAlignmentOptions.Center);
+        Place(level.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        return level;
+    }
+
+    /// <summary>Amber 3D button on the right of a row: label on top, coin + price below.</summary>
+    static Button ActionButton(RectTransform row, string labelText, out TMP_Text label, out GameObject priceGroup, out TMP_Text cost)
+    {
+        Button button = Button3D("Action", row, new Vector2(230f, 150f), UiPalette.Amber300, UiPalette.Amber500, UiPalette.Amber700, Color.white, 6f);
+        Anchor((RectTransform)button.transform, new Vector2(1f, 0.5f), new Vector2(-140f, 6f), new Vector2(230f, 150f));
+        RectTransform face = Face(button);
+
+        // Label and price stack vertically and stay centred together; hiding the price re-centres the label.
+        RectTransform content = Rect("Content", face);
+        Place(content, Vector2.zero, Vector2.one, new Vector2(12f, 14f), new Vector2(-12f, -10f));
+        var stack = content.gameObject.AddComponent<VerticalLayoutGroup>();
+        stack.spacing = 2f;
+        stack.childAlignment = TextAnchor.MiddleCenter;
+        stack.childControlWidth = stack.childControlHeight = true;
+        stack.childForceExpandWidth = true;
+        stack.childForceExpandHeight = false;
+
+        label = Text("Label", content, labelText, 34f, UiPalette.Amber950, bold, TextAlignmentOptions.Center);
+        label.enableAutoSizing = true;
+        label.fontSizeMin = 24f;
+        label.fontSizeMax = 34f;
+        Layout(label.gameObject, -1f, 48f, 1f);
+
+        RectTransform price = Rect("Price", content);
+        Layout(price.gameObject, -1f, 48f, 1f);
+        var priceRow = price.gameObject.AddComponent<HorizontalLayoutGroup>();
+        priceRow.spacing = 8f;
+        priceRow.childAlignment = TextAnchor.MiddleCenter;
+        priceRow.childControlWidth = priceRow.childControlHeight = true;
+        priceRow.childForceExpandWidth = priceRow.childForceExpandHeight = false;
+        Image coin = Icon("Coin", price, "coin", 38f, Vector2.zero);
+        Layout(coin.gameObject, 38f, 38f, 0f);
+        cost = Text("Cost", price, "0", 32f, UiPalette.Amber950, bold, TextAlignmentOptions.Center);
+        priceGroup = price.gameObject;
+        return button;
+    }
+
+    static Button CircleButton(string name, Transform parent, float size, Color color)
+    {
+        RectTransform rect = Panel(name, parent, circle, color, 0f);
+        rect.sizeDelta = new Vector2(size, size);
+        var image = rect.GetComponent<Image>();
+        image.raycastTarget = true;
+        var button = rect.gameObject.AddComponent<Button>();
+        button.targetGraphic = image;
+        return button;
+    }
+
+    static void SetArray(SerializedProperty property, Object[] values)
+    {
+        property.arraySize = values.Length;
+        for (int i = 0; i < values.Length; i++) property.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
+    }
+
+    static T Let<T>(this T value, System.Action<T> action)
+    {
+        action(value);
+        return value;
     }
 
     // ───────────────────────────── helpers ─────────────────────────────

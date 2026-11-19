@@ -15,6 +15,7 @@ MonoBehaviour:
   id: sonic_brush
   title: "Sonic F\u0131r\xE7a"
   description: "\u0130nat\xE7\u0131 \xE7amurlar\u0131 saniyeler i\xE7inde kald\u0131r\u0131r. G\xFC\xE7 x2,5 \xB7 Alan x1,2"
+  icon: {fileID: 21300000, guid: 39e548367f50b9d43beb490efccb50c5, type: 3}
   kind: 0
   cost: 2000
   strengthMultiplier: 2.5

@@ -4,7 +4,6 @@ using DuckWash.Cleaning;
 using DuckWash.Economy;
 using DuckWash.Gameplay;
 using DuckWash.Items;
-using DuckWash.Items;
 using UnityEngine;
 
 namespace DuckWash.Upgrades

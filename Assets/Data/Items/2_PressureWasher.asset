@@ -15,6 +15,7 @@ MonoBehaviour:
   id: pressure_washer
   title: "Bas\u0131n\xE7l\u0131 Y\u0131kama Tabancas\u0131"
   description: "Kirleri daha geni\u015F a\xE7\u0131yla s\xF6ker. Alan x1,5 \xB7 G\xFC\xE7 x1,25"
+  icon: {fileID: 21300000, guid: b87b1aa074916154b814eb6d7e047484, type: 3}
   kind: 0
   cost: 300
   strengthMultiplier: 1.25

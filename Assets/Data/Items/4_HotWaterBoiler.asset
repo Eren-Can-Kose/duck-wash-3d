@@ -15,6 +15,7 @@ MonoBehaviour:
   id: hot_water_boiler
   title: "S\u0131cak Su Kazan\u0131"
   description: "Suyu \u0131s\u0131t\u0131r, kirler %30 daha h\u0131zl\u0131 \xE7\xF6z\xFCl\xFCr. Kal\u0131c\u0131."
+  icon: {fileID: 21300000, guid: 98386e5cc67eff646b6dded653f00917, type: 3}
   kind: 1
   cost: 800
   strengthMultiplier: 1.3

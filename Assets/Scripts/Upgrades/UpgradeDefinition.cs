@@ -11,6 +11,8 @@ namespace DuckWash.Upgrades
     {
         [SerializeField, Tooltip("Stable save key. Do not change after release.")] string id = "upgrade";
         [SerializeField] string title = "Upgrade";
+        [SerializeField, TextArea] string description = "";
+        [SerializeField] Sprite icon;
         [SerializeField, Min(0)] int maxLevel = 10;
 
         [Header("Effect")]
@@ -23,6 +25,8 @@ namespace DuckWash.Upgrades
 
         public string Id => id;
         public string Title => title;
+        public string Description => description;
+        public Sprite Icon => icon;
         public int MaxLevel => maxLevel;
 
         public float ValueAt(int level) => baseValue * Mathf.Pow(valueGrowth, level);
