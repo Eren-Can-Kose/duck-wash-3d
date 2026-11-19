@@ -540,7 +540,7 @@ public static partial class HudBuilder
             RectTransform row = Row("Row_" + StoreService.Id(product), list, out Image icon, out TMP_Text title, out TMP_Text desc);
             icon.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(IconDir + iconName + ".png");
             title.text = name;
-            desc.text = text + " <color=#94A3B8>(test)</color>";
+            desc.text = text;
             Button buy = ActionButton(row, price, out TMP_Text label, out GameObject priceGroup, out TMP_Text _);
             Object.DestroyImmediate(priceGroup);
             var view = row.gameObject.AddComponent<PackRow>();
@@ -550,7 +550,21 @@ public static partial class HudBuilder
             so.FindProperty("price").stringValue = price;
             so.FindProperty("buyButton").objectReferenceValue = buy;
             so.FindProperty("buyLabel").objectReferenceValue = label;
+            so.FindProperty("descriptionText").objectReferenceValue = desc;
+            so.FindProperty("description").stringValue = text;
             so.ApplyModifiedPropertiesWithoutUndo();
         }
+
+        RectTransform restore = Row("Row_Restore", list, out Image restoreIcon, out TMP_Text restoreTitle, out TMP_Text restoreDesc);
+        restoreIcon.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(IconDir + "clover.png");
+        restoreTitle.text = "Satın Alımları Geri Yükle";
+        Button restoreButton = ActionButton(restore, "Geri Yükle", out TMP_Text _, out GameObject restorePrice, out TMP_Text _);
+        Object.DestroyImmediate(restorePrice);
+        var restoreView = restore.gameObject.AddComponent<RestoreRow>();
+        var rso = new SerializedObject(restoreView);
+        rso.FindProperty("store").objectReferenceValue = store;
+        rso.FindProperty("restoreButton").objectReferenceValue = restoreButton;
+        rso.FindProperty("messageText").objectReferenceValue = restoreDesc;
+        rso.ApplyModifiedPropertiesWithoutUndo();
     }
 }

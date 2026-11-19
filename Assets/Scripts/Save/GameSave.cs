@@ -137,7 +137,7 @@ namespace DuckWash.Save
             foreach (string key in new[] { OrderKindKey, OrderTargetKey, OrderProgressKey, OrderRewardKey })
                 PlayerPrefs.DeleteKey(key);
             foreach (string key in new[] { "last_seen", "daily.day", "daily.last", "quest.day", "quest.week", "quest.state", "location",
-                         "iap.no_ads", "iap.starter_pack", "cosmetic_eq.Tub", "cosmetic_eq.Water", "cosmetic_eq.Foam", "cosmetic_eq.Tool" })
+                         "iap.no_ads", "iap.starter_pack", "iap.tx", "cosmetic_eq.Tub", "cosmetic_eq.Water", "cosmetic_eq.Foam", "cosmetic_eq.Tool" })
                 PlayerPrefs.DeleteKey(key);
             foreach (DuckWash.Cosmetics.CosmeticDefinition cosmetic in cosmetics.Cosmetics)
                 PlayerPrefs.DeleteKey("cosmetic." + cosmetic.Id);

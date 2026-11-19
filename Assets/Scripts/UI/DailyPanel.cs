@@ -39,7 +39,7 @@ namespace DuckWash.UI
         {
             base.Awake();
             claimButton.onClick.AddListener(() => daily.Claim(1));
-            doubleButton.onClick.AddListener(() => ads.ShowRewarded("Günlük ödülü ikiye katla", ok => daily.Claim(ok ? 2 : 1)));
+            doubleButton.onClick.AddListener(() => ads.ShowRewarded("Günlük ödülü ikiye katla", ok => { if (ok) daily.Claim(2); }));
             for (int i = 0; i < questButtons.Length; i++)
             {
                 int index = i;

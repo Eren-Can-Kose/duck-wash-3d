@@ -1,13 +1,20 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using DuckWash.Economy;
 using DuckWash.Items;
 using UnityEngine;
+using UnityEngine.Purchasing;
+using IapProduct = UnityEngine.Purchasing.Product;
 
 namespace DuckWash.Ads
 {
     /// <summary>
-    /// Stand-in for in-app purchases (no store SDK yet): every purchase succeeds at once and is logged as a test.
-    /// Replace Purchase's body with the store SDK call once one is approved; products and rewards stay here.
+    /// In-app purchases through Unity IAP 5. Store product IDs are <see cref="productIdPrefix"/> + <see cref="Id"/>
+    /// (e.g. com.duckwash.no_ads) and must match the products created in Google Play Console / App Store Connect.
+    /// Rewards are granted on the pending order, saved, and only then confirmed, so an interrupted purchase is
+    /// re-delivered instead of lost. Transaction IDs are remembered so a re-delivered order never pays twice.
+    /// In the editor, or while the store is unreachable in the editor, purchases succeed instantly as tests.
     /// One-time products are remembered in PlayerPrefs (iap.&lt;id&gt;); "Reklamsız" turns interstitials off.
     /// </summary>
     public class StoreService : MonoBehaviour
@@ -15,13 +22,28 @@ namespace DuckWash.Ads
         public enum Product { NoAds, StarterPack, CoinsSmall, CoinsBig }
 
         const string KeyPrefix = "iap.";
+        const string LedgerKey = "iap.tx";
+        const int LedgerSize = 50;
 
         [SerializeField] Wallet wallet;
         [SerializeField] ItemManager items;
         [SerializeField] AdService ads;
         [SerializeField, Tooltip("Tool given by the starter pack.")] ItemDefinition starterTool;
+        [SerializeField, Tooltip("Store product IDs are this prefix + no_ads / starter_pack / coins_small / coins_big.")]
+        string productIdPrefix = "com.duckwash.";
 
+        PurchasingController controller;
+        string storeName;
+        Product? buying; // stores handle one purchase at a time
+
+        /// <summary>Fires whenever ownership, prices or the in-progress state change.</summary>
         public event Action Changed;
+
+        /// <summary>Text for the player after a purchase attempt ("Satın alındı!", "Satın alma iptal edildi" …).</summary>
+        public event Action<string> Message;
+
+        /// <summary>True once the real store has returned products; false means test purchases.</summary>
+        public bool IsLive => storeName != null && controller.GetProducts(storeName).Count > 0;
 
         public static string Id(Product product) => product switch
         {
@@ -35,16 +57,148 @@ namespace DuckWash.Ads
 
         public bool IsOwned(Product product) => IsOneTime(product) && PlayerPrefs.GetInt(KeyPrefix + Id(product), 0) == 1;
 
-        void Awake() => ads.NoAds = IsOwned(Product.NoAds);
+        public bool IsBuying(Product product) => buying == product;
 
+        /// <summary>True while any purchase is waiting for the store; no other purchase can start then.</summary>
+        public bool IsBusy => buying != null;
+
+        /// <summary>The store's localized price ("₺79,99"), or null until products are fetched.</summary>
+        public string PriceOf(Product product)
+        {
+            IapProduct p = StoreProduct(product);
+            return p != null && p.availableToPurchase ? p.metadata.localizedPriceString : null;
+        }
+
+        string StoreId(Product product) => productIdPrefix + Id(product);
+
+        void Awake()
+        {
+            ads.NoAds = IsOwned(Product.NoAds);
+            Connect();
+        }
+
+        async void Connect()
+        {
+            try
+            {
+                string store = UnityIAPServices.GetDefaultStore();
+                controller = new PurchasingController(store);
+                controller.OnStoreConnected += name =>
+                {
+                    controller.FetchProducts(Definitions(), name);
+                };
+                controller.OnStoreDisconnected += (name, failure) => Debug.LogWarning($"[IAP] {name} disconnected: {failure.Message}");
+                controller.OnProductsFetched += (name, products) =>
+                {
+                    storeName = name;
+                    controller.FetchPurchases(name);
+                    Changed?.Invoke();
+                };
+                controller.OnProductsFetchFailed += (name, failure) => Debug.LogWarning($"[IAP] Product fetch failed: {failure.FailureReason}");
+                controller.OnPurchasePending += (name, order) => OnPending(order);
+                controller.OnPurchaseConfirmed += (name, order) =>
+                {
+                    if (order is FailedOrder failed) Debug.LogWarning($"[IAP] Confirm failed: {failed.FailureReason} {failed.Details}");
+                };
+                controller.OnPurchaseFailed += (name, failed) => Finish(failed.FailureReason == PurchaseFailureReason.UserCancelled
+                    ? "Satın alma iptal edildi"
+                    : "Satın alma başarısız oldu");
+                controller.OnPurchaseDeferred += (name, deferred) => Finish("Satın alma onay bekliyor");
+                controller.OnPurchasesFetched += (name, orders) =>
+                {
+                    // Re-apply one-time products bought on another install (non-consumables come back here).
+                    // Grant skips anything this save already owns, so this only pays out on a fresh save.
+                    foreach (ConfirmedOrder order in orders.ConfirmedOrders)
+                        if (ProductOf(order) is Product p && IsOneTime(p)) Grant(p);
+                };
+                controller.OnPurchasesFetchFailed += (name, failure) => Debug.LogWarning($"[IAP] Purchases fetch failed: {failure.Message}");
+                await controller.Connect();
+            }
+            catch (Exception e)
+            {
+                controller = null;
+                Debug.LogWarning($"[IAP] Store unavailable: {e.Message}");
+            }
+        }
+
+        List<ProductDefinition> Definitions() => ((Product[])Enum.GetValues(typeof(Product)))
+            .Select(p => new ProductDefinition(StoreId(p), IsOneTime(p) ? ProductType.NonConsumable : ProductType.Consumable))
+            .ToList();
+
+        IapProduct StoreProduct(Product product) => storeName == null ? null : controller.GetProductById(StoreId(product), storeName);
+
+        Product? ProductOf(Order order)
+        {
+            string id = order?.CartOrdered?.Items().FirstOrDefault()?.Product?.definition?.id;
+            foreach (Product p in Enum.GetValues(typeof(Product)))
+                if (StoreId(p) == id) return p;
+            return null;
+        }
+
+        /// <summary>Starts a purchase. Returns false when it cannot start (already owned or another purchase is running).</summary>
         public bool Purchase(Product product)
         {
-            if (IsOwned(product)) return false;
-            Debug.Log($"[TEST] Store purchase: {Id(product)} (no real payment — store SDK not installed).");
+            if (IsOwned(product) || IsBusy) return false;
 
+            IapProduct storeProduct = StoreProduct(product);
+            if (storeProduct == null || !storeProduct.availableToPurchase)
+            {
+                if (!Application.isEditor)
+                {
+                    Message?.Invoke("Mağazaya bağlanılamadı");
+                    return false;
+                }
+                Debug.Log($"[TEST] Store purchase: {Id(product)} (editor, store not connected).");
+                Grant(product);
+                Message?.Invoke("Satın alındı! (test)");
+                return true;
+            }
+
+            buying = product;
+            Changed?.Invoke();
+            controller.PurchaseProduct(storeProduct);
+            return true;
+        }
+
+        /// <summary>Asks the store to re-send one-time purchases (required on iOS).</summary>
+        public void Restore()
+        {
+            if (storeName == null)
+            {
+                Message?.Invoke("Mağazaya bağlanılamadı");
+                return;
+            }
+            controller.RestoreTransactions((name, success, error) =>
+                Message?.Invoke(success ? "Satın alımlar geri yüklendi" : "Geri yükleme başarısız oldu"));
+        }
+
+        void OnPending(PendingOrder order)
+        {
+            Product? product = ProductOf(order);
+            string tx = order.Info?.TransactionID;
+            bool alreadyPaid = !string.IsNullOrEmpty(tx) && Ledger().Contains(tx);
+            if (product is Product p && !alreadyPaid)
+            {
+                Grant(p);
+                if (!string.IsNullOrEmpty(tx)) Remember(tx);
+            }
+            PlayerPrefs.Save();
+            controller.ConfirmPurchase(order);
+            if (product is Product) Finish("Satın alındı!");
+        }
+
+        void Finish(string message)
+        {
+            buying = null;
+            Message?.Invoke(message);
+            Changed?.Invoke();
+        }
+
+        void Grant(Product product)
+        {
+            if (IsOwned(product)) return;
             switch (product)
             {
-                case Product.NoAds: ads.NoAds = true; break;
                 case Product.StarterPack:
                     wallet.Add(2000);
                     if (starterTool != null) items.Grant(starterTool);
@@ -52,10 +206,31 @@ namespace DuckWash.Ads
                 case Product.CoinsSmall: wallet.Add(5000); break;
                 case Product.CoinsBig: wallet.Add(25000); break;
             }
-            if (IsOneTime(product)) PlayerPrefs.SetInt(KeyPrefix + Id(product), 1);
+            if (IsOneTime(product)) SetOwned(product);
             PlayerPrefs.Save();
             Changed?.Invoke();
-            return true;
+        }
+
+        void SetOwned(Product product)
+        {
+            if (IsOwned(product)) return;
+            PlayerPrefs.SetInt(KeyPrefix + Id(product), 1);
+            if (product == Product.NoAds) ads.NoAds = true;
+            Changed?.Invoke();
+        }
+
+        static List<string> Ledger()
+        {
+            string raw = PlayerPrefs.GetString(LedgerKey, "");
+            return raw.Length == 0 ? new List<string>() : raw.Split('|').ToList();
+        }
+
+        static void Remember(string tx)
+        {
+            List<string> ledger = Ledger();
+            ledger.Add(tx);
+            if (ledger.Count > LedgerSize) ledger.RemoveRange(0, ledger.Count - LedgerSize);
+            PlayerPrefs.SetString(LedgerKey, string.Join("|", ledger));
         }
     }
 }

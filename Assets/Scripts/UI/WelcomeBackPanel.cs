@@ -25,7 +25,7 @@ namespace DuckWash.UI
             base.Awake();
             collectButton.onClick.AddListener(() => Pay(1));
             closeButton.onClick.AddListener(() => Pay(1)); // closing with ✕ still pays the normal amount
-            doubleButton.onClick.AddListener(() => ads.ShowRewarded("Çevrimdışı kazancı ikiye katla", ok => Pay(ok ? 2 : 1)));
+            doubleButton.onClick.AddListener(() => ads.ShowRewarded("Çevrimdışı kazancı ikiye katla", ok => { if (ok) Pay(2); }));
             offline.Ready += Show;
         }
 

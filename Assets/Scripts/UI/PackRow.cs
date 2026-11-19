@@ -5,14 +5,16 @@ using UnityEngine.UI;
 
 namespace DuckWash.UI
 {
-    /// <summary>Shop row for one store product (test purchases until a store SDK is added).</summary>
+    /// <summary>Shop row for one store product: shows the store's localized price once it is known.</summary>
     public class PackRow : MonoBehaviour
     {
         [SerializeField] StoreService store;
         [SerializeField] StoreService.Product product;
-        [SerializeField] string price = "79,99 TL";
+        [SerializeField, Tooltip("Shown until the store returns its localized price.")] string price = "79,99 TL";
         [SerializeField] Button buyButton;
         [SerializeField] TMP_Text buyLabel;
+        [SerializeField] TMP_Text descriptionText;
+        [SerializeField, TextArea] string description;
 
         void Awake() => buyButton.onClick.AddListener(() => store.Purchase(product));
 
@@ -27,8 +29,10 @@ namespace DuckWash.UI
         void Refresh()
         {
             bool owned = store.IsOwned(product);
-            buyButton.interactable = !owned;
-            buyLabel.text = owned ? "Alındı" : price;
+            bool buying = store.IsBuying(product);
+            buyButton.interactable = !owned && !store.IsBusy;
+            buyLabel.text = owned ? "Alındı" : buying ? "..." : store.PriceOf(product) ?? price;
+            descriptionText.text = store.IsLive ? description : description + " <color=#94A3B8>(test)</color>";
         }
     }
 }
