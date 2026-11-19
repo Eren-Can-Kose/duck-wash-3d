@@ -46,6 +46,8 @@ public static partial class SceneSetup
         Set(quests, "station", station);
         Set(quests, "wallet", wallet2);
         Set(quests, "foam", Object.FindAnyObjectByType<FoamAbility>());
+
+        SetupLocations(station);
     }
 
     static void SetupStartBeltOrders(WashStation station, GameObject progression)

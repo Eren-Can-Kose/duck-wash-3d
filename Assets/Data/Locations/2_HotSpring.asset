@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 17993bbd005ba4047810fd2593b7f9d2, type: 3}
+  m_Name: 2_HotSpring
+  m_EditorClassIdentifier: Assembly-CSharp::DuckWash.Locations.LocationDefinition
+  id: hot_spring
+  title: "Kapl\u0131ca"
+  description: "Buharl\u0131 ta\u015Flar aras\u0131nda rahatlat\u0131c\u0131 bir y\u0131kama."
+  icon: {fileID: 21300000, guid: 98386e5cc67eff646b6dded653f00917, type: 3}
+  ducksRequired: 150
+  coinMultiplier: 2.5
+  featuredType: {fileID: 11400000, guid: cc3a79c6c4194234ebf379f3700ce6eb, type: 2}
+  background: {r: 0.78, g: 0.84, b: 0.8, a: 1}
+  environment: {fileID: 1376176320831754515, guid: 1873f2785695ca74db56dfc76a3fc3f2, type: 3}
