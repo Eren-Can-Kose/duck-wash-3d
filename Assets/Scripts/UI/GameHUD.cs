@@ -10,8 +10,6 @@ namespace DuckWash.UI
     /// <summary>Coin counter, duck label, cleaning progress card, "+coins" popups and the first-time controls hint.</summary>
     public class GameHUD : MonoBehaviour
     {
-        const string DuckTitle = "Klasik Sarı Ördek";
-
         [SerializeField] WashStation station;
         [SerializeField] Wallet wallet;
         [SerializeField] TMP_Text coinText;
@@ -31,8 +29,15 @@ namespace DuckWash.UI
         [SerializeField] float popupDuration = 0.95f;
         [SerializeField] float popupRise = 230f;
 
+        [Header("Rare duck banner")]
+        [SerializeField, Tooltip("Non-interactive group shown briefly when a rare duck arrives.")] CanvasGroup rareBanner;
+        [SerializeField] TMP_Text rareBannerText;
+        [SerializeField] float bannerDuration = 2.2f;
+
         float coinPunchTime = -1f;
-        int shownCoinsPerDuck = -1;
+        int shownReward = -1;
+        DuckType shownType;
+        Coroutine bannerRoutine;
         int shownPercent = -1;
         int shownDucks = -1;
         Vector2 hintBasePosition;
@@ -42,13 +47,14 @@ namespace DuckWash.UI
         {
             hintRect = controlsHint.transform as RectTransform;
             if (hintRect != null) hintBasePosition = hintRect.anchoredPosition;
-            duckTitleText.text = DuckTitle;
+            rareBanner.gameObject.SetActive(false);
         }
 
         void OnEnable()
         {
             wallet.Changed += OnCoinsChanged;
             station.DuckCleaned += OnDuckCleaned;
+            station.DuckArrived += OnDuckArrived;
             SetCoinText(wallet.Coins);
         }
 
@@ -56,6 +62,32 @@ namespace DuckWash.UI
         {
             wallet.Changed -= OnCoinsChanged;
             station.DuckCleaned -= OnDuckCleaned;
+            station.DuckArrived -= OnDuckArrived;
+        }
+
+        void OnDuckArrived(DuckType type)
+        {
+            if (!type.IsRare) return;
+            if (bannerRoutine != null) StopCoroutine(bannerRoutine);
+            bannerRoutine = StartCoroutine(PlayRareBanner(type));
+        }
+
+        /// <summary>"✨ NADİR ÖRDEK! ✨" card: pops in, holds, fades out. Never blocks touches.</summary>
+        IEnumerator PlayRareBanner(DuckType type)
+        {
+            rareBannerText.text = $"{type.Title} <color=#B45309>×{type.RewardMultiplier:0.#}</color>";
+            rareBanner.gameObject.SetActive(true);
+            var rect = (RectTransform)rareBanner.transform;
+            for (float time = 0f; time < bannerDuration; time += Time.deltaTime)
+            {
+                float t = time / bannerDuration;
+                float pop = Mathf.Clamp01(time / 0.25f);
+                rect.localScale = Vector3.one * (pop < 1f ? Mathf.Lerp(0.6f, 1.08f, pop) : Mathf.Lerp(1.08f, 1f, Mathf.Clamp01((time - 0.25f) / 0.15f)));
+                rareBanner.alpha = t < 0.8f ? Mathf.Clamp01(time / 0.15f) : 1f - (t - 0.8f) / 0.2f;
+                yield return null;
+            }
+            rareBanner.gameObject.SetActive(false);
+            bannerRoutine = null;
         }
 
         void Update()
@@ -83,7 +115,13 @@ namespace DuckWash.UI
                 hintRect.anchoredPosition = hintBasePosition + Vector2.up * (wave * hintBounceHeight);
             }
 
-            if (station.CoinsPerDuck != shownCoinsPerDuck) SetCoinText(wallet.Coins);
+            if (station.CurrentType != null && station.CurrentType != shownType)
+            {
+                shownType = station.CurrentType;
+                duckTitleText.text = shownType.Title;
+            }
+
+            if (station.CurrentReward != shownReward) SetCoinText(wallet.Coins);
 
             if (coinPunchTime >= 0f)
             {
@@ -147,8 +185,8 @@ namespace DuckWash.UI
         /// <summary>Total coins, with what the current duck pays in a smaller bracket: "1,250 (+12)".</summary>
         void SetCoinText(int coins)
         {
-            shownCoinsPerDuck = station.CoinsPerDuck;
-            coinText.text = $"{coins:N0} <size=70%><color=#451A03B3>(+{shownCoinsPerDuck:N0})</color></size>";
+            shownReward = station.CurrentReward;
+            coinText.text = $"{coins:N0} <size=70%><color=#451A03B3>(+{shownReward:N0})</color></size>";
         }
     }
 }

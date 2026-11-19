@@ -17,6 +17,7 @@ namespace DuckWash.Upgrades
         [SerializeField] UpgradeDefinition cleaningPower;
         [SerializeField] UpgradeDefinition brushRadius;
         [SerializeField] UpgradeDefinition duckValue;
+        [SerializeField, Tooltip("Level raises every rare duck type's chance (see DuckType).")] UpgradeDefinition rareChance;
 
         [SerializeField] Wallet wallet;
         [SerializeField] CleaningBrush brush;
@@ -34,6 +35,7 @@ namespace DuckWash.Upgrades
                 yield return cleaningPower;
                 yield return brushRadius;
                 yield return duckValue;
+                yield return rareChance;
             }
         }
 
@@ -78,6 +80,7 @@ namespace DuckWash.Upgrades
             brush.Strength = cleaningPower.ValueAt(GetLevel(cleaningPower)) * items.StrengthMultiplier;
             brush.Radius = brushRadius.ValueAt(GetLevel(brushRadius)) * items.RadiusMultiplier;
             station.CoinsPerDuck = Mathf.RoundToInt(duckValue.ValueAt(GetLevel(duckValue)));
+            station.RareLevel = GetLevel(rareChance);
         }
     }
 }

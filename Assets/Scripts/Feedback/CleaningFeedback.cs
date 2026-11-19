@@ -35,11 +35,20 @@ namespace DuckWash.Feedback
         void OnEnable()
         {
             station.DuckCleaned += OnDuckCleaned;
+            station.DuckArrived += OnDuckArrived;
         }
 
         void OnDisable()
         {
             station.DuckCleaned -= OnDuckCleaned;
+            station.DuckArrived -= OnDuckArrived;
+        }
+
+        void OnDuckArrived(DuckType type)
+        {
+            if (!type.IsRare) return;
+            sparkle.transform.position = station.CurrentDuck.transform.position;
+            sparkle.Play();
         }
 
         void LateUpdate()

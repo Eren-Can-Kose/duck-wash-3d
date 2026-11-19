@@ -57,7 +57,17 @@ namespace DuckWash.Gameplay
 
         public int DucksCleaned { get; private set; }
 
-        /// <summary>Raised when a new duck starts dropping in, with its type.</summary>
+        /// <summary>Every duck type, classic first.</summary>
+        public System.Collections.Generic.IEnumerable<DuckType> Types
+        {
+            get
+            {
+                yield return classicType;
+                foreach (DuckType rare in rareTypes) yield return rare;
+            }
+        }
+
+        /// <summary>Raised when a new duck has landed in the tub, with its type.</summary>
         public event System.Action<DuckType> DuckArrived;
 
         /// <summary>Restores the persisted count (negatives clamp to 0).</summary>
@@ -90,10 +100,10 @@ namespace DuckWash.Gameplay
             CurrentType = type;
             Transform duckTransform = duck.transform;
             Vector3 baseScale = duckTransform.localScale;
-            DuckArrived?.Invoke(type);
 
             yield return Animate(dropDuration, t =>
                 duckTransform.position = Vector3.LerpUnclamped(rest + Vector3.up * dropHeight, rest, EaseOutBounce(t)));
+            DuckArrived?.Invoke(type);
 
             brush.Turntable = duck.GetComponent<DuckTurntable>();
             yield return new WaitUntil(() => duck.IsComplete);

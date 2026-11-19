@@ -36,6 +36,8 @@ namespace DuckWash.Gameplay
         public float CleanGloss => cleanGloss;
         public GameObject Accessory => accessory;
 
+        public bool IsRare => baseChance > 0f || chancePerLevel > 0f;
+
         public float ChanceAt(int rareLevel) => baseChance + chancePerLevel * rareLevel;
     }
 }

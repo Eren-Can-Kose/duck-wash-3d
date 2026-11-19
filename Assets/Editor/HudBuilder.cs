@@ -35,7 +35,7 @@ public static class HudBuilder
 
     static readonly string[] OwnedHudSections =
     {
-        "TopBar", "ProgressCard", "ControlsHint", "BottomBar", "CoinPopupTemplate",
+        "TopBar", "ProgressCard", "ControlsHint", "BottomBar", "CoinPopupTemplate", "RareBanner",
         // pre-restyle objects replaced by the sections above
         "CoinIcon", "CoinText", "ProgressBar", "MarketButton",
     };
@@ -227,7 +227,25 @@ public static class HudBuilder
         Icon("Coin", popup.rectTransform, "coin", 72f, new Vector2(80f, 0f));
         popup.gameObject.SetActive(false);
 
+        // Rare duck banner (under the progress card; never blocks touches)
+        RectTransform banner = Panel("RareBanner", root, roundRect, Color.white, CardRadius);
+        Anchor(banner, new Vector2(0.5f, 1f), new Vector2(0f, -440f), new Vector2(760f, 170f));
+        RectTransform bannerFill = Panel("Fill", banner, roundRect, Color.white, CardRadius - 8f);
+        Place(bannerFill, Vector2.zero, Vector2.one, new Vector2(8f, 8f), new Vector2(-8f, -8f));
+        bannerFill.gameObject.AddComponent<UiGradient>().Set(UiGradient.Direction.Vertical, UiPalette.Amber300, UiPalette.Amber500);
+        TMP_Text bannerTitle = Text("Title", banner, "NADİR ÖRDEK!", 52f, UiPalette.Amber950, bold, TextAlignmentOptions.Center);
+        Anchor(bannerTitle.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 30f), new Vector2(520f, 70f));
+        Icon("SparkleLeft", banner, "sparkles", 60f, new Vector2(-280f, 30f));
+        Icon("SparkleRight", banner, "sparkles", 60f, new Vector2(280f, 30f));
+        TMP_Text bannerText = Text("Text", banner, "Kral Altın Ördek ×12", 38f, UiPalette.Slate800, bold, TextAlignmentOptions.Center);
+        Anchor(bannerText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -38f), new Vector2(700f, 56f));
+        var bannerGroup = banner.gameObject.AddComponent<CanvasGroup>();
+        bannerGroup.interactable = bannerGroup.blocksRaycasts = false;
+        banner.gameObject.SetActive(false);
+
         // Wire GameHUD
+        hudSo.FindProperty("rareBanner").objectReferenceValue = bannerGroup;
+        hudSo.FindProperty("rareBannerText").objectReferenceValue = bannerText;
         hudSo.FindProperty("coinText").objectReferenceValue = coins;
         hudSo.FindProperty("progressPercentText").objectReferenceValue = percent;
         hudSo.FindProperty("duckStageText").objectReferenceValue = stage;
@@ -243,6 +261,7 @@ public static class HudBuilder
         hint.SetSiblingIndex(2);
         bottomBar.SetSiblingIndex(3);
         popup.transform.SetSiblingIndex(4);
+        banner.SetSiblingIndex(5);
 
         LayoutRebuilder.ForceRebuildLayoutImmediate(hud.GetComponent<RectTransform>());
         return shop;

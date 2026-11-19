@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e09ee30275375dc45812318b92b695ff, type: 3}
+  m_Name: RareChance
+  m_EditorClassIdentifier: Assembly-CSharp::DuckWash.Upgrades.UpgradeDefinition
+  id: rare_chance
+  title: "Nadir \xD6rdek \u015Eans\u0131"
+  description: "Korsan, Siber Neon ve Kral Alt\u0131n \xF6rdek \u015Fans\u0131n\u0131 art\u0131r\u0131r."
+  icon: {fileID: 21300000, guid: 5887945849e1b334790d73c4985abc64, type: 3}
+  maxLevel: 10
+  baseValue: 1
+  valueGrowth: 1
+  baseCost: 75
+  costGrowth: 1.8

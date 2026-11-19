@@ -18,6 +18,7 @@ namespace DuckWash.Save
         const string ItemKeyPrefix = "item.";
         const string EquippedToolKey = "equipped_tool";
         const string DucksCleanedKey = "ducks_cleaned";
+        const string DuckUnlockedKeyPrefix = "duck_unlocked.";
 
         [SerializeField] Wallet wallet;
         [SerializeField] UpgradeManager upgrades;
@@ -56,7 +57,12 @@ namespace DuckWash.Save
             PlayerPrefs.Save();
         }
 
-        void SaveDucksCleaned(CleanableSurface duck, int coins) => PlayerPrefs.SetInt(DucksCleanedKey, station.DucksCleaned);
+        /// <summary>Saves the cleaned-duck count and marks the cleaned duck's type as unlocked (for the collection).</summary>
+        void SaveDucksCleaned(CleanableSurface duck, int coins)
+        {
+            PlayerPrefs.SetInt(DucksCleanedKey, station.DucksCleaned);
+            if (station.CurrentType != null) PlayerPrefs.SetInt(DuckUnlockedKeyPrefix + station.CurrentType.Id, 1);
+        }
 
         void SaveCoins(int coins) => PlayerPrefs.SetInt(CoinsKey, coins);
 
@@ -83,6 +89,8 @@ namespace DuckWash.Save
                 PlayerPrefs.DeleteKey(ItemKeyPrefix + item.Id);
             PlayerPrefs.DeleteKey(EquippedToolKey);
             PlayerPrefs.DeleteKey(DucksCleanedKey);
+            foreach (DuckType type in station.Types)
+                PlayerPrefs.DeleteKey(DuckUnlockedKeyPrefix + type.Id);
             PlayerPrefs.Save();
             Debug.Log("Duck Wash save deleted. Restart Play mode to start fresh.");
         }
