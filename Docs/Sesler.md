@@ -19,7 +19,7 @@ Her yeni ses gerektiren özellik eklendiğinde bu liste güncellenir.
 | 3 | Su sıçraması | Ördek küvete düşünce |
 | 4 | Altın kazanma | "+altın" yazısı çıkınca |
 | 5 | Satın alma (kasa sesi) | Markette yükseltme veya eşya alınınca |
-| 6 | Düğme dokunuşu | Market açma/kapama, sekme değiştirme, eşya kuşanma |
+| 6 | Düğme dokunuşu ("pop") | Tüm butonlar: OYNA, ana menü, ses, Nasıl Oynanır, Dükkan açma/kapama, sekmeler, kuşanma |
 | 7 | Boss geliş | Boss ördek gelirken (Aşama 5) |
 | 8 | Nadir ördek bulma | Altın/Neon ördek çıkınca (Aşama 5) |
 | 9 | Arka plan müziği | Oyun boyunca, sakin, döngü |
