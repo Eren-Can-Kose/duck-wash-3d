@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1005fa2846c0ef4592c4c1cb5263b8c, type: 3}
+  m_Name: 5_Night
+  m_EditorClassIdentifier: Assembly-CSharp::DuckWash.Gameplay.DuckType
+  id: night
+  title: "Gece \xD6rde\u011Fi"
+  rewardMultiplier: 6
+  rarity: 2
+  cleanColor: {r: 0.3, g: 0.36, b: 0.85, a: 1}
+  recolor: 1
+  cleanSpecular: 1.4
+  cleanGloss: 100
+  customDirt: 0
+  dirtColor: {r: 0.36, g: 0.25, b: 0.13, a: 1}
+  dirtColorDark: {r: 0.16, g: 0.11, b: 0.05, a: 1}
+  scrubResistance: 1
+  scale: 1
+  parTime: 12
+  baseChance: 0
+  chancePerLevel: 0
+  isBoss: 0
+  secret: 1
+  hint: "Gece yar\u0131s\u0131ndan sonra \xF6rdek y\u0131ka."
+  incomePerMinute: 12
+  accessory: {fileID: 4684462419813572084, guid: feb0a20c98fe29d49b21cfd5363131bc, type: 3}

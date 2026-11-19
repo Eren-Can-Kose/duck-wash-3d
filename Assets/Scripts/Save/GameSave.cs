@@ -1,4 +1,5 @@
 using DuckWash.Cleaning;
+using DuckWash.Collection;
 using DuckWash.Economy;
 using DuckWash.Gameplay;
 using DuckWash.Items;
@@ -18,12 +19,15 @@ namespace DuckWash.Save
         const string ItemKeyPrefix = "item.";
         const string EquippedToolKey = "equipped_tool";
         const string DucksCleanedKey = "ducks_cleaned";
-        const string DuckUnlockedKeyPrefix = "duck_unlocked.";
+        const string DuckUnlockedKeyPrefix = "duck_unlocked."; // legacy (before wash counts)
+        const string DuckCountKeyPrefix = "duck_count.";
+        const string PerfectStreakKey = "secret_streak";
 
         [SerializeField] Wallet wallet;
         [SerializeField] UpgradeManager upgrades;
         [SerializeField] ItemManager items;
         [SerializeField] WashStation station;
+        [SerializeField] CollectionManager collection;
 
         void Awake()
         {
@@ -33,10 +37,13 @@ namespace DuckWash.Save
             foreach (UpgradeDefinition upgrade in upgrades.Definitions)
                 upgrades.SetLevel(upgrade, PlayerPrefs.GetInt(UpgradeKeyPrefix + upgrade.Id, 0));
             items.Load(item => PlayerPrefs.GetInt(ItemKeyPrefix + item.Id, 0) == 1, PlayerPrefs.GetString(EquippedToolKey, ""));
+            collection.Load(type => PlayerPrefs.GetInt(DuckCountKeyPrefix + type.Id, PlayerPrefs.GetInt(DuckUnlockedKeyPrefix + type.Id, 0)),
+                PlayerPrefs.GetInt(PerfectStreakKey, 0));
 
             wallet.Changed += SaveCoins;
             upgrades.Changed += SaveUpgrades;
             items.Changed += SaveItems;
+            collection.Changed += SaveCollection;
         }
 
         void OnDestroy()
@@ -45,6 +52,7 @@ namespace DuckWash.Save
             wallet.Changed -= SaveCoins;
             upgrades.Changed -= SaveUpgrades;
             items.Changed -= SaveItems;
+            collection.Changed -= SaveCollection;
         }
 
         void OnApplicationPause(bool paused)
@@ -57,11 +65,13 @@ namespace DuckWash.Save
             PlayerPrefs.Save();
         }
 
-        /// <summary>Saves the cleaned-duck count and marks the cleaned duck's type as unlocked (for the collection).</summary>
-        void SaveDucksCleaned(CleanableSurface duck, int coins)
+        void SaveDucksCleaned(CleanableSurface duck, int coins) => PlayerPrefs.SetInt(DucksCleanedKey, station.DucksCleaned);
+
+        void SaveCollection()
         {
-            PlayerPrefs.SetInt(DucksCleanedKey, station.DucksCleaned);
-            if (station.CurrentType != null) PlayerPrefs.SetInt(DuckUnlockedKeyPrefix + station.CurrentType.Id, 1);
+            foreach (DuckType type in station.Types)
+                if (collection.Count(type) > 0) PlayerPrefs.SetInt(DuckCountKeyPrefix + type.Id, collection.Count(type));
+            PlayerPrefs.SetInt(PerfectStreakKey, collection.PerfectStreak);
         }
 
         void SaveCoins(int coins) => PlayerPrefs.SetInt(CoinsKey, coins);
@@ -90,7 +100,11 @@ namespace DuckWash.Save
             PlayerPrefs.DeleteKey(EquippedToolKey);
             PlayerPrefs.DeleteKey(DucksCleanedKey);
             foreach (DuckType type in station.Types)
+            {
                 PlayerPrefs.DeleteKey(DuckUnlockedKeyPrefix + type.Id);
+                PlayerPrefs.DeleteKey(DuckCountKeyPrefix + type.Id);
+            }
+            PlayerPrefs.DeleteKey(PerfectStreakKey);
             PlayerPrefs.Save();
             Debug.Log("Duck Wash save deleted. Restart Play mode to start fresh.");
         }

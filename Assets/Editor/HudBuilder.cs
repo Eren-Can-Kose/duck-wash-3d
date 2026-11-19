@@ -185,25 +185,21 @@ public static partial class HudBuilder
         Layout(pointer.gameObject, 44f, 44f, 0f);
         Text("Text", hint, "Ördeği sürterek temizle, boşlukta sürükleyip döndür!", 30f, Color.white, bold, TextAlignmentOptions.Center);
 
-        // Bottom bar: 3-column grid, Dükkan in column 1 (columns 2–3 come later)
+        // Bottom bar: 4-column grid — Dükkan, Koleksiyon, Görevler, Harita (the last three are added by BuildRetention).
         RectTransform bottomBar = Rect("BottomBar", root);
         bottomBar.anchorMin = bottomBar.anchorMax = new Vector2(0.5f, 0f);
         bottomBar.pivot = new Vector2(0.5f, 0f);
-        bottomBar.sizeDelta = new Vector2(3f * 340f + 2f * 20f, 170f);
+        bottomBar.sizeDelta = new Vector2(4f * BottomCell + 3f * 20f, 170f);
         bottomBar.anchoredPosition = new Vector2(0f, 60f);
         var grid = bottomBar.gameObject.AddComponent<GridLayoutGroup>();
-        grid.cellSize = new Vector2(340f, 170f);
+        grid.cellSize = new Vector2(BottomCell, 170f);
         grid.spacing = new Vector2(20f, 0f);
         grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-        grid.constraintCount = 3;
+        grid.constraintCount = 4;
         grid.childAlignment = TextAnchor.UpperLeft;
 
-        Button shop = Button3D("ShopButton", bottomBar, new Vector2(340f, 170f),
-            UiPalette.Amber300, UiPalette.Amber500, UiPalette.Amber700, Color.white, 8f);
+        Button shop = BottomButton("ShopButton", bottomBar, "cart", "Dükkan", UiPalette.Amber300, UiPalette.Amber500, UiPalette.Amber700, UiPalette.Amber950);
         RectTransform shopFace = Face(shop);
-        Icon("Icon", shopFace, "cart", 72f, new Vector2(0f, 24f));
-        TMP_Text shopLabel = Text("Label", shopFace, "Dükkan", 40f, UiPalette.Amber950, bold, TextAlignmentOptions.Center);
-        Anchor(shopLabel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -40f), new Vector2(300f, 56f));
 
         RectTransform badge = Panel("Badge", shopFace, circle, Color.white, 0f);
         Anchor(badge, new Vector2(1f, 1f), new Vector2(-6f, -6f), new Vector2(44f, 44f));
@@ -685,6 +681,22 @@ public static partial class HudBuilder
         Layout(coin.gameObject, 38f, 38f, 0f);
         cost = Text("Cost", price, "0", 32f, UiPalette.Amber950, bold, TextAlignmentOptions.Center);
         priceGroup = price.gameObject;
+        return button;
+    }
+
+    const float BottomCell = 240f;
+
+    /// <summary>Bottom-bar 3D button: icon on top, label below.</summary>
+    static Button BottomButton(string name, Transform bar, string icon, string label, Color top, Color bottom, Color depth, Color text)
+    {
+        Button button = Button3D(name, bar, new Vector2(BottomCell, 170f), top, bottom, depth, Color.white, 8f);
+        RectTransform face = Face(button);
+        Icon("Icon", face, icon, 68f, new Vector2(0f, 26f));
+        TMP_Text labelText = Text("Label", face, label, 32f, text, bold, TextAlignmentOptions.Center);
+        labelText.enableAutoSizing = true;
+        labelText.fontSizeMin = 22f;
+        labelText.fontSizeMax = 32f;
+        Anchor(labelText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -40f), new Vector2(BottomCell - 24f, 50f));
         return button;
     }
 
