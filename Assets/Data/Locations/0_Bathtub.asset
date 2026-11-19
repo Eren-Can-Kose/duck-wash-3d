@@ -20,4 +20,4 @@ MonoBehaviour:
   coinMultiplier: 1
   featuredType: {fileID: 0}
   background: {r: 0.55, g: 0.8, b: 0.95, a: 1}
-  environment: {fileID: 0}
+  environment: {fileID: 4890211788631332197, guid: 331ff04af8fbb9f49b4a7077b9b3d9c6, type: 3}

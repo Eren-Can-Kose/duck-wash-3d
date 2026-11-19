@@ -36,6 +36,12 @@ Genel kurallar:
 
 Her biri, küvetin çevresine konan dekor setidir. Küvet ve kamera aynı kalır; arka plan rengi mekâna göre değişir.
 
+**Küvet (başlangıç mekânı) — tamam:** Gönderdiğin `bath_day.glb` banyosu kullanılıyor
+(`Assets/Models/Environments/BathDay.prefab`). Kendi küveti olan bir dekor, prefab'ın kökündeki `EnvironmentLayout`
+bileşeniyle varsayılan küveti gizleyebilir, kamerayı ve sıradaki ördeklerin yerini değiştirebilir.
+Küvetteki kurbağa ile alt raftaki oyuncak ördek ve iki şişe gizlendi; raf, sıradaki ördeklerin yeri oldu.
+Küvet ve su rengi kozmetikleri bu mekânda görünmez (banyonun kendi ahşap küveti ve suyu var).
+
 | # | Mekân | Şu anki yer tutucu | Değiştirilecek yer |
 |---|---|---|---|
 | 15 | Çocuk Havuzu | Plaj topları, şişme simit, şemsiye | `Assets/Models/Environments/KiddiePool.prefab` |

@@ -19,7 +19,7 @@ public static partial class SceneSetup
 
         var locations = new[]
         {
-            Location("0_Bathtub", "bathtub", "Küvet", "Her şeyin başladığı yer.", "shower", 0, 1f, null, new Color(0.55f, 0.8f, 0.95f), null),
+            Location("0_Bathtub", "bathtub", "Küvet", "Her şeyin başladığı yer.", "shower", 0, 1f, null, new Color(0.55f, 0.8f, 0.95f), BuildBathDay()),
             Location("1_KiddiePool", "kiddie_pool", "Çocuk Havuzu", "Güneş, şişme simitler ve plaj topları.", "splash", 50, 1.5f, null, new Color(0.62f, 0.88f, 0.98f), BuildPool()),
             Location("2_HotSpring", "hot_spring", "Kaplıca", "Buharlı taşlar arasında rahatlatıcı bir yıkama.", "fire", 150, 2.5f, gold, new Color(0.78f, 0.84f, 0.8f), BuildSpring()),
             Location("3_PirateShip", "pirate_ship", "Korsan Gemisi", "Güvertede ördek yıkamak korsan işidir.", "pirate_flag", 400, 4f, pirate, new Color(0.45f, 0.62f, 0.8f), BuildShip()),
@@ -39,6 +39,13 @@ public static partial class SceneSetup
         so.FindProperty("station").objectReferenceValue = station;
         so.FindProperty("environmentAnchor").objectReferenceValue = anchor;
         so.FindProperty("sceneCamera").objectReferenceValue = Camera.main;
+        SerializedProperty tub = so.FindProperty("defaultTub");
+        tub.arraySize = 2;
+        tub.GetArrayElementAtIndex(0).objectReferenceValue = GameObject.Find("Bathtub");
+        tub.GetArrayElementAtIndex(1).objectReferenceValue = GameObject.Find("Water");
+        Transform belt = GameObject.Find("DuckBelt").transform;
+        so.FindProperty("belt").objectReferenceValue = belt;
+        so.FindProperty("beltTrack").objectReferenceValue = belt.Find("Belt").gameObject;
         SerializedProperty list = so.FindProperty("locations");
         list.arraySize = locations.Length;
         for (int i = 0; i < locations.Length; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = locations[i];
@@ -84,6 +91,41 @@ public static partial class SceneSetup
     }
 
     static Material EnvMat(string name, Color color, float emission = 0f) => MakeMat(EnvironmentDir + name + ".mat", color, emission);
+
+    // The user's bathroom (bath_day.glb). The model's tub water is lined up with the game's water level
+    // (y −0.36, duck at the origin), the room is turned so the tub steps face the camera like the reference
+    // shot, the toad in the tub is hidden (the duck takes its place) and the waiting ducks sit on the shelf.
+    const float BathScale = 0.62f;
+    static readonly Vector3 BathWaterTop = new Vector3(-1.314f, 1.25f, 0.493f); // model space, centre of the water surface
+
+    static GameObject BuildBathDay() => Environment("BathDay", root =>
+    {
+        var model = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(EnvironmentDir + "BathDay/bath_day.glb"));
+        model.transform.SetParent(root, false);
+        model.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+        model.transform.localScale = Vector3.one * BathScale;
+        model.transform.localPosition = new Vector3(0f, -0.36f, 0.1f) - model.transform.localRotation * (BathWaterTop * BathScale);
+        string[] hidden = { "Jabka", "Utka", "UtkaNos", "Flyaga", "Flyaga_probka", "Shampun_battle", "Shampun", "Shampun_krishka" };
+        foreach (Transform t in model.GetComponentsInChildren<Transform>(true))
+            if (System.Array.IndexOf(hidden, t.name) >= 0) t.gameObject.SetActive(false);
+
+        var cameraPose = new GameObject("CameraPose").transform;
+        cameraPose.SetParent(root, false);
+        cameraPose.localPosition = new Vector3(0f, 0.95f, -3.35f);
+        cameraPose.localRotation = Quaternion.LookRotation(new Vector3(0f, 0.15f, 0.2f) - cameraPose.localPosition);
+
+        // Belt slots sit at (−0.45 − i·0.36, −0.12, 2.4) from the belt root: this puts them on the lower shelf.
+        var beltPose = new GameObject("BeltPose").transform;
+        beltPose.SetParent(root, false);
+        beltPose.localPosition = new Vector3(0.85f, 0.89f, -1.69f);
+
+        var layout = root.gameObject.AddComponent<DuckWash.Locations.EnvironmentLayout>();
+        var so = new SerializedObject(layout);
+        so.FindProperty("cameraPose").objectReferenceValue = cameraPose;
+        so.FindProperty("beltPose").objectReferenceValue = beltPose;
+        so.FindProperty("hideBeltTrack").boolValue = true;
+        so.ApplyModifiedPropertiesWithoutUndo();
+    });
 
     static GameObject BuildPool() => Environment("KiddiePool", root =>
     {
