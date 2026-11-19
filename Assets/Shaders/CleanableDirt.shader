@@ -7,6 +7,7 @@ Shader "DuckWash/CleanableDirt"
     {
         _CleanColor ("Clean Color (tint)", Color) = (1, 0.82, 0.1, 1)
         _BaseMap ("Clean Texture", 2D) = "white" {}
+        _Recolor ("Recolor (0 = tint texture, 1 = repaint in Clean Color)", Range(0, 1)) = 0
         _CleanSpecular ("Clean Specular", Range(0, 2)) = 0.9
         _CleanGloss ("Clean Gloss", Range(4, 256)) = 80
         _DirtColor ("Dirt Color", Color) = (0.36, 0.25, 0.13, 1)
@@ -37,6 +38,7 @@ Shader "DuckWash/CleanableDirt"
             CBUFFER_START(UnityPerMaterial)
                 half4 _CleanColor;
                 float4 _BaseMap_ST;
+                half _Recolor;
                 half _CleanSpecular;
                 half _CleanGloss;
                 half4 _DirtColor;
@@ -118,7 +120,10 @@ Shader "DuckWash/CleanableDirt"
                 // Dirt erodes through the noise so edges look organic instead of a soft blur.
                 half clean = smoothstep(noise * 0.6, noise * 0.6 + 0.4, mask);
                 half3 dirt = lerp(_DirtColorDark.rgb, _DirtColor.rgb, noise);
-                half3 cleanAlbedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, TRANSFORM_TEX(input.uv, _BaseMap)).rgb * _CleanColor.rgb;
+                half3 texel = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, TRANSFORM_TEX(input.uv, _BaseMap)).rgb;
+                // Repainting uses the texture's brightness (×1.25 so mid-yellow maps near full colour) instead of its hue.
+                half luminance = saturate(dot(texel, half3(0.299, 0.587, 0.114)) * 1.25);
+                half3 cleanAlbedo = lerp(texel, luminance.xxx, _Recolor) * _CleanColor.rgb;
                 half3 albedo = lerp(dirt, cleanAlbedo, clean);
 
                 Light light = GetMainLight();

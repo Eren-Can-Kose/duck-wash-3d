@@ -12,6 +12,10 @@ namespace DuckWash.Gameplay
     public class WashStation : MonoBehaviour
     {
         static readonly int GlowId = Shader.PropertyToID("_Glow");
+        static readonly int CleanColorId = Shader.PropertyToID("_CleanColor");
+        static readonly int RecolorId = Shader.PropertyToID("_Recolor");
+        static readonly int CleanSpecularId = Shader.PropertyToID("_CleanSpecular");
+        static readonly int CleanGlossId = Shader.PropertyToID("_CleanGloss");
 
         [Header("References")]
         [SerializeField] CleanableSurface duckPrefab;
@@ -23,6 +27,10 @@ namespace DuckWash.Gameplay
 
         [Header("Economy")]
         [SerializeField] int coinsPerDuck = 10;
+
+        [Header("Duck types")]
+        [SerializeField, Tooltip("Used whenever no rare type is rolled.")] DuckType classicType;
+        [SerializeField, Tooltip("Rolled rarest first, each with its own chance.")] DuckType[] rareTypes;
 
         [Header("Motion")]
         [SerializeField] float dropHeight = 3f;
@@ -38,8 +46,19 @@ namespace DuckWash.Gameplay
             set => coinsPerDuck = Mathf.Max(0, value);
         }
 
+        /// <summary>Level of the Rare Duck Chance upgrade; raises every rare type's chance.</summary>
+        public int RareLevel { get; set; }
+
         public CleanableSurface CurrentDuck { get; private set; }
+        public DuckType CurrentType { get; private set; }
+
+        /// <summary>Coins the current duck pays: Duck Value coins × its type's multiplier.</summary>
+        public int CurrentReward => Mathf.RoundToInt(coinsPerDuck * (CurrentType != null ? CurrentType.RewardMultiplier : 1f));
+
         public int DucksCleaned { get; private set; }
+
+        /// <summary>Raised when a new duck starts dropping in, with its type.</summary>
+        public event System.Action<DuckType> DuckArrived;
 
         /// <summary>Restores the persisted count (negatives clamp to 0).</summary>
         public void LoadDucksCleaned(int count)
@@ -65,9 +84,13 @@ namespace DuckWash.Gameplay
         {
             Vector3 rest = restPoint.position;
             CleanableSurface duck = Instantiate(duckPrefab, rest + Vector3.up * dropHeight, restPoint.rotation);
+            DuckType type = Roll();
+            ApplyType(duck, type);
             CurrentDuck = duck;
+            CurrentType = type;
             Transform duckTransform = duck.transform;
             Vector3 baseScale = duckTransform.localScale;
+            DuckArrived?.Invoke(type);
 
             yield return Animate(dropDuration, t =>
                 duckTransform.position = Vector3.LerpUnclamped(rest + Vector3.up * dropHeight, rest, EaseOutBounce(t)));
@@ -77,9 +100,10 @@ namespace DuckWash.Gameplay
             brush.Turntable = null;
 
             if (squeakClip != null) sfxSource.PlayOneShot(squeakClip);
-            wallet.Add(coinsPerDuck);
+            int reward = CurrentReward;
+            wallet.Add(reward);
             DucksCleaned++;
-            DuckCleaned?.Invoke(duck, coinsPerDuck);
+            DuckCleaned?.Invoke(duck, reward);
 
             var duckRenderer = duck.GetComponent<MeshRenderer>();
             var block = new MaterialPropertyBlock();
@@ -102,6 +126,34 @@ namespace DuckWash.Gameplay
 
             CurrentDuck = null;
             Destroy(duck.gameObject);
+        }
+
+        /// <summary>Picks the next duck's type: each rare type gets its own slice of [0,1), the rest is classic.</summary>
+        public DuckType Roll()
+        {
+            float roll = Random.value;
+            foreach (DuckType rare in rareTypes)
+            {
+                float chance = rare.ChanceAt(RareLevel);
+                if (roll < chance) return rare;
+                roll -= chance;
+            }
+            return classicType;
+        }
+
+        /// <summary>Gives one duck instance its type's clean look and accessory (the shared material is untouched).</summary>
+        static void ApplyType(CleanableSurface duck, DuckType type)
+        {
+            var duckRenderer = duck.GetComponent<MeshRenderer>();
+            var block = new MaterialPropertyBlock();
+            duckRenderer.GetPropertyBlock(block); // keep the dirt mask CleanableSurface already set
+            block.SetColor(CleanColorId, type.CleanColor);
+            block.SetFloat(RecolorId, type.Recolor);
+            block.SetFloat(CleanSpecularId, type.CleanSpecular);
+            block.SetFloat(CleanGlossId, type.CleanGloss);
+            duckRenderer.SetPropertyBlock(block);
+
+            if (type.Accessory != null) Instantiate(type.Accessory, duck.transform, false);
         }
 
         static IEnumerator Animate(float duration, System.Action<float> step)

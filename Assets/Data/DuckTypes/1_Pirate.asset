@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1005fa2846c0ef4592c4c1cb5263b8c, type: 3}
+  m_Name: 1_Pirate
+  m_EditorClassIdentifier: Assembly-CSharp::DuckWash.Gameplay.DuckType
+  id: pirate
+  title: "Korsan \xD6rdek"
+  rewardMultiplier: 2.5
+  cleanColor: {r: 0.25, g: 0.6, b: 1, a: 1}
+  recolor: 1
+  cleanSpecular: 0.9
+  cleanGloss: 80
+  baseChance: 0.08
+  chancePerLevel: 0.02
+  accessory: {fileID: 4983050821914922155, guid: 893a1b56356b7584eb9a8841a4ca6235, type: 3}

@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1005fa2846c0ef4592c4c1cb5263b8c, type: 3}
+  m_Name: 0_Classic
+  m_EditorClassIdentifier: Assembly-CSharp::DuckWash.Gameplay.DuckType
+  id: classic
+  title: "Klasik Sar\u0131 \xD6rdek"
+  rewardMultiplier: 1
+  cleanColor: {r: 1, g: 1, b: 1, a: 1}
+  recolor: 0
+  cleanSpecular: 0.9
+  cleanGloss: 80
+  baseChance: 0
+  chancePerLevel: 0
+  accessory: {fileID: 0}
