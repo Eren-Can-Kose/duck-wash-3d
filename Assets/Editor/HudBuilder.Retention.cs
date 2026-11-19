@@ -495,4 +495,62 @@ public static partial class HudBuilder
         mapSo.ApplyModifiedPropertiesWithoutUndo();
         panel.gameObject.SetActive(false);
     }
+
+    // ───────────────────────────── shop: looks + packs ─────────────────────────────
+
+    static void BuildCosmeticRows(Transform list, Wallet wallet)
+    {
+        var manager = Object.FindAnyObjectByType<DuckWash.Cosmetics.CosmeticManager>();
+        if (manager == null) return;
+        foreach (DuckWash.Cosmetics.CosmeticDefinition cosmetic in manager.Cosmetics)
+        {
+            RectTransform row = Row("Row_" + cosmetic.Id, list, out Image icon, out TMP_Text title, out TMP_Text desc);
+            icon.sprite = circle;
+            icon.rectTransform.sizeDelta = new Vector2(84f, 84f);
+            Button action = ActionButton(row, "Satın Al", out TMP_Text label, out GameObject price, out TMP_Text cost);
+            var view = row.gameObject.AddComponent<CosmeticRow>();
+            var so = new SerializedObject(view);
+            so.FindProperty("cosmetic").objectReferenceValue = cosmetic;
+            so.FindProperty("manager").objectReferenceValue = manager;
+            so.FindProperty("wallet").objectReferenceValue = wallet;
+            so.FindProperty("swatch").objectReferenceValue = icon;
+            so.FindProperty("titleText").objectReferenceValue = title;
+            so.FindProperty("descriptionText").objectReferenceValue = desc;
+            so.FindProperty("actionButton").objectReferenceValue = action;
+            so.FindProperty("actionLabel").objectReferenceValue = label;
+            so.FindProperty("priceGroup").objectReferenceValue = price;
+            so.FindProperty("costText").objectReferenceValue = cost;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+    }
+
+    static void BuildPackRows(Transform list)
+    {
+        var store = Object.FindAnyObjectByType<StoreService>();
+        if (store == null) return;
+        var packs = new[]
+        {
+            (StoreService.Product.NoAds, "Reklamsız", "Ara reklamlar tamamen kapanır. Ödüllü reklamlar isteğe bağlı kalır.", "sound_off", "79,99 TL"),
+            (StoreService.Product.StarterPack, "Başlangıç Paketi", "2.000 altın + Sonic Fırça. Hesap başına bir kez.", "zap", "49,99 TL"),
+            (StoreService.Product.CoinsSmall, "Altın Kesesi", "5.000 altın.", "money_bag", "39,99 TL"),
+            (StoreService.Product.CoinsBig, "Altın Sandığı", "25.000 altın.", "crown", "149,99 TL"),
+        };
+        foreach (var (product, name, text, iconName, price) in packs)
+        {
+            RectTransform row = Row("Row_" + StoreService.Id(product), list, out Image icon, out TMP_Text title, out TMP_Text desc);
+            icon.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(IconDir + iconName + ".png");
+            title.text = name;
+            desc.text = text + " <color=#94A3B8>(test)</color>";
+            Button buy = ActionButton(row, price, out TMP_Text label, out GameObject priceGroup, out TMP_Text _);
+            Object.DestroyImmediate(priceGroup);
+            var view = row.gameObject.AddComponent<PackRow>();
+            var so = new SerializedObject(view);
+            so.FindProperty("store").objectReferenceValue = store;
+            so.FindProperty("product").enumValueIndex = (int)product;
+            so.FindProperty("price").stringValue = price;
+            so.FindProperty("buyButton").objectReferenceValue = buy;
+            so.FindProperty("buyLabel").objectReferenceValue = label;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+    }
 }

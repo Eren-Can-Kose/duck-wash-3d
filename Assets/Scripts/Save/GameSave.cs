@@ -33,6 +33,7 @@ namespace DuckWash.Save
         [SerializeField] CollectionManager collection;
         [SerializeField] FoamAbility foam;
         [SerializeField] OrderManager orders;
+        [SerializeField, Tooltip("Only used by Kaydı Sil; cosmetics persist themselves.")] DuckWash.Cosmetics.CosmeticManager cosmetics;
 
         void Awake()
         {
@@ -135,8 +136,11 @@ namespace DuckWash.Save
             PlayerPrefs.DeleteKey(FoamMeterKey);
             foreach (string key in new[] { OrderKindKey, OrderTargetKey, OrderProgressKey, OrderRewardKey })
                 PlayerPrefs.DeleteKey(key);
-            foreach (string key in new[] { "last_seen", "daily.day", "daily.last", "quest.day", "quest.week", "quest.state" })
+            foreach (string key in new[] { "last_seen", "daily.day", "daily.last", "quest.day", "quest.week", "quest.state", "location",
+                         "iap.no_ads", "iap.starter_pack", "cosmetic_eq.Tub", "cosmetic_eq.Water", "cosmetic_eq.Foam", "cosmetic_eq.Tool" })
                 PlayerPrefs.DeleteKey(key);
+            foreach (DuckWash.Cosmetics.CosmeticDefinition cosmetic in cosmetics.Cosmetics)
+                PlayerPrefs.DeleteKey("cosmetic." + cosmetic.Id);
             PlayerPrefs.Save();
             Debug.Log("Duck Wash save deleted. Restart Play mode to start fresh.");
         }

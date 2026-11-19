@@ -46,6 +46,14 @@ namespace DuckWash.Items
             return true;
         }
 
+        /// <summary>Gives an item for free (e.g. from a pack); a tool is equipped straight away.</summary>
+        public void Grant(ItemDefinition item)
+        {
+            owned.Add(item);
+            if (item.Kind == ItemDefinition.ItemKind.Tool) EquippedTool = item;
+            Changed?.Invoke();
+        }
+
         public bool Equip(ItemDefinition item)
         {
             if (item.Kind != ItemDefinition.ItemKind.Tool || !IsOwned(item) || EquippedTool == item) return false;

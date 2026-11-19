@@ -18,7 +18,21 @@ namespace DuckWash.Items
         [SerializeField] float toolFollowSpeed = 25f;
         [SerializeField] float toolFadeSpeed = 10f;
 
+        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+
         readonly Dictionary<ItemDefinition, GameObject> facilities = new Dictionary<ItemDefinition, GameObject>();
+        Color toolTint = Color.clear;
+
+        /// <summary>Colour painted over the held tool (Alet kaplaması); clear = the tool's own materials.</summary>
+        public Color ToolTint
+        {
+            get => toolTint;
+            set
+            {
+                toolTint = value;
+                TintTool();
+            }
+        }
         ItemDefinition shownTool;
         Transform tool;
         float toolVisibility;
@@ -45,6 +59,7 @@ namespace DuckWash.Items
                 {
                     tool = Instantiate(shownTool.Model, transform).transform;
                     tool.localScale = Vector3.zero;
+                    TintTool();
                 }
             }
 
@@ -52,6 +67,18 @@ namespace DuckWash.Items
             {
                 if (item.Kind != ItemDefinition.ItemKind.Facility || item.Model == null || facilities.ContainsKey(item) || !manager.IsOwned(item)) continue;
                 facilities[item] = Instantiate(item.Model, facilityAnchor.position, facilityAnchor.rotation, facilityAnchor);
+            }
+        }
+
+        void TintTool()
+        {
+            if (tool == null) return;
+            var block = new MaterialPropertyBlock();
+            foreach (Renderer part in tool.GetComponentsInChildren<Renderer>())
+            {
+                if (toolTint.a > 0f) block.SetColor(BaseColorId, toolTint);
+                else block.Clear();
+                part.SetPropertyBlock(block);
             }
         }
 

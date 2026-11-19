@@ -327,19 +327,24 @@ public static partial class HudBuilder
         Icon("Coin", balance, "coin", 52f, Vector2.zero).rectTransform.Let(r => Anchor(r, new Vector2(1f, 0.5f), new Vector2(-52f, 0f), new Vector2(52f, 52f)));
 
         // Tabs: white 3D pills; the selected one shows an amber highlight face.
-        string[] tabNames = { "Güçlendirmeler", "Eşyalar" };
-        var tabs = new Button[2];
-        var highlights = new GameObject[2];
-        for (int i = 0; i < 2; i++)
+        string[] tabNames = { "Güçlendirme", "Eşyalar", "Görünüm", "Paketler" };
+        int tabCount = tabNames.Length;
+        const float tabWidth = 232f;
+        var tabs = new Button[tabCount];
+        var highlights = new GameObject[tabCount];
+        for (int i = 0; i < tabCount; i++)
         {
-            Button tab = Button3D("Tab" + i, body, new Vector2(470f, 110f), Color.white, UiPalette.Slate100, Slate400, UiPalette.Sky200, 6f);
-            Anchor((RectTransform)tab.transform, new Vector2(0.5f, 1f), new Vector2(i == 0 ? -245f : 245f, -360f), new Vector2(470f, 110f));
+            Button tab = Button3D("Tab" + i, body, new Vector2(tabWidth, 110f), Color.white, UiPalette.Slate100, Slate400, UiPalette.Sky200, 6f);
+            Anchor((RectTransform)tab.transform, new Vector2(0.5f, 1f), new Vector2((i - (tabCount - 1) * 0.5f) * (tabWidth + 8f), -360f), new Vector2(tabWidth, 110f));
             RectTransform face = Face(tab);
             RectTransform highlight = Panel("Active", face, roundRect, Color.white, CardRadius - 6f);
             Place(highlight, Vector2.zero, Vector2.one, new Vector2(6f, 6f), new Vector2(-6f, -6f));
             highlight.gameObject.AddComponent<UiGradient>().Set(UiGradient.Direction.Vertical, UiPalette.Amber300, UiPalette.Amber500);
-            TMP_Text label = Text("Label", face, tabNames[i], 40f, UiPalette.Slate800, bold, TextAlignmentOptions.Center);
-            Place(label.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            TMP_Text label = Text("Label", face, tabNames[i], 34f, UiPalette.Slate800, bold, TextAlignmentOptions.Center);
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 22f;
+            label.fontSizeMax = 34f;
+            Place(label.rectTransform, Vector2.zero, Vector2.one, new Vector2(10f, 0f), new Vector2(-10f, 0f));
             tabs[i] = tab;
             highlights[i] = highlight.gameObject;
         }
@@ -347,6 +352,10 @@ public static partial class HudBuilder
         // Pages: scrolling lists of rows.
         RectTransform upgradesPage = ScrollPage("UpgradesPage", body, out RectTransform upgradeList);
         RectTransform itemsPage = ScrollPage("ItemsPage", body, out RectTransform itemList);
+        RectTransform looksPage = ScrollPage("LooksPage", body, out RectTransform lookList);
+        RectTransform packsPage = ScrollPage("PacksPage", body, out RectTransform packList);
+        BuildCosmeticRows(lookList, wallet);
+        BuildPackRows(packList);
 
         foreach (UpgradeDefinition upgrade in upgrades.Definitions)
         {
@@ -395,7 +404,7 @@ public static partial class HudBuilder
         marketSo.FindProperty("closeButton").objectReferenceValue = close;
         SetArray(marketSo.FindProperty("tabButtons"), tabs);
         SetArray(marketSo.FindProperty("tabHighlights"), highlights);
-        SetArray(marketSo.FindProperty("pages"), new Object[] { upgradesPage.gameObject, itemsPage.gameObject });
+        SetArray(marketSo.FindProperty("pages"), new Object[] { upgradesPage.gameObject, itemsPage.gameObject, looksPage.gameObject, packsPage.gameObject });
         marketSo.FindProperty("wallet").objectReferenceValue = wallet;
         marketSo.FindProperty("balanceText").objectReferenceValue = balanceValue;
         marketSo.ApplyModifiedPropertiesWithoutUndo();
@@ -403,7 +412,9 @@ public static partial class HudBuilder
         // Edit-mode preview state: first tab selected, panel hidden (MarketPanel.Awake does the same at runtime).
         upgradesPage.gameObject.SetActive(true);
         itemsPage.gameObject.SetActive(false);
-        highlights[1].SetActive(false);
+        looksPage.gameObject.SetActive(false);
+        packsPage.gameObject.SetActive(false);
+        for (int i = 1; i < tabCount; i++) highlights[i].SetActive(false);
         panel.SetAsLastSibling();
         panel.gameObject.SetActive(false);
     }
