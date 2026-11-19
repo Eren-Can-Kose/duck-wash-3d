@@ -161,14 +161,11 @@ namespace DuckWash.Gameplay
         void FillQueue()
         {
             if (upcoming.Count == 0) nextIndex = CurrentDuck == null ? CurrentIndex : CurrentIndex + 1;
-            bool changed = false;
             while (upcoming.Count < QueueLength + (CurrentDuck == null ? 1 : 0))
             {
                 int index = nextIndex + upcoming.Count;
                 upcoming.Add(index % BossEvery == 0 && bossType != null ? bossType : Roll());
-                changed = true;
             }
-            if (changed) QueueChanged?.Invoke();
         }
 
         IEnumerator RunDuck()

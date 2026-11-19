@@ -226,7 +226,7 @@ public static partial class HudBuilder
 
         // Rare duck banner (under the progress card; never blocks touches)
         RectTransform banner = Panel("RareBanner", root, roundRect, Color.white, CardRadius);
-        Anchor(banner, new Vector2(0.5f, 1f), new Vector2(0f, -440f), new Vector2(760f, 170f));
+        Anchor(banner, new Vector2(0.5f, 1f), new Vector2(0f, -560f), new Vector2(760f, 170f));
         RectTransform bannerFill = Panel("Fill", banner, roundRect, Color.white, CardRadius - 8f);
         Place(bannerFill, Vector2.zero, Vector2.one, new Vector2(8f, 8f), new Vector2(-8f, -8f));
         bannerFill.gameObject.AddComponent<UiGradient>().Set(UiGradient.Direction.Vertical, UiPalette.Amber300, UiPalette.Amber500);
@@ -485,7 +485,7 @@ public static partial class HudBuilder
         TMP_Text playLabel = Text("Label", Face(play), "OYNA", 80f, UiPalette.Amber950, bold, TextAlignmentOptions.Center);
         playLabel.characterSpacing = 10f;
         Place(playLabel.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-        TMP_Text caption = Text("Caption", screen, "Dokunmatik ASMR Temizlik Simülasyonu", 30f, WithAlpha(Sky900, 0.7f), bold, TextAlignmentOptions.Center);
+        TMP_Text caption = Text("Caption", screen, "Bütçe sadece bir diş fırçasına yetti. Gerisi sende!", 30f, WithAlpha(Sky900, 0.7f), bold, TextAlignmentOptions.Center);
         Anchor(caption.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 180f), new Vector2(900f, 50f));
 
         var start = hud.GetComponent<StartScreen>();
@@ -539,7 +539,7 @@ public static partial class HudBuilder
         HowToRow(body, 1, Amber50, "cart", "2. Fabrikayı Güçlendir",
             "Altınlarla temizlik gücünü, fırça alanını ve ördek değerini artır; Dükkan'dan daha iyi aletler al.");
         HowToRow(body, 2, Purple50, "crown", "3. Nadir Ördekleri Keşfet",
-            "Korsan, Siber Neon ve Kral Altın ördekler yakında geliyor!");
+            "Nadir, boss ve gizli ördekleri bul; koleksiyonunu tamamla, vitrinden pasif gelir kazan!");
 
         Button done = Button3D("DoneButton", body, new Vector2(880f, 140f),
             UiPalette.Sky400, UiPalette.Sky600, UiPalette.Sky700, Color.white, 8f);

@@ -23,6 +23,8 @@ namespace DuckWash.Save
         const string DuckCountKeyPrefix = "duck_count.";
         const string PerfectStreakKey = "secret_streak";
         const string FoamMeterKey = "foam_meter";
+        const string OrderKindKey = "order.kind", OrderTargetKey = "order.target", OrderProgressKey = "order.progress", OrderRewardKey = "order.reward";
+        const string StarterToolId = "toothbrush", LegacyStarterToolId = "sponge";
 
         [SerializeField] Wallet wallet;
         [SerializeField] UpgradeManager upgrades;
@@ -30,6 +32,7 @@ namespace DuckWash.Save
         [SerializeField] WashStation station;
         [SerializeField] CollectionManager collection;
         [SerializeField] FoamAbility foam;
+        [SerializeField] OrderManager orders;
 
         void Awake()
         {
@@ -38,15 +41,24 @@ namespace DuckWash.Save
             wallet.Load(PlayerPrefs.GetInt(CoinsKey, 0));
             foreach (UpgradeDefinition upgrade in upgrades.Definitions)
                 upgrades.SetLevel(upgrade, PlayerPrefs.GetInt(UpgradeKeyPrefix + upgrade.Id, 0));
+            // Saves from before the toothbrush start already had the (then free) sponge: keep it theirs and in hand.
+            if (PlayerPrefs.HasKey(CoinsKey) && !PlayerPrefs.HasKey(ItemKeyPrefix + StarterToolId))
+            {
+                PlayerPrefs.SetInt(ItemKeyPrefix + LegacyStarterToolId, 1);
+                if (PlayerPrefs.GetString(EquippedToolKey, "") == "") PlayerPrefs.SetString(EquippedToolKey, LegacyStarterToolId);
+            }
             items.Load(item => PlayerPrefs.GetInt(ItemKeyPrefix + item.Id, 0) == 1, PlayerPrefs.GetString(EquippedToolKey, ""));
             collection.Load(type => PlayerPrefs.GetInt(DuckCountKeyPrefix + type.Id, PlayerPrefs.GetInt(DuckUnlockedKeyPrefix + type.Id, 0)),
                 PlayerPrefs.GetInt(PerfectStreakKey, 0));
             foam.Load(PlayerPrefs.GetFloat(FoamMeterKey, 0f));
+            orders.Load(PlayerPrefs.GetInt(OrderKindKey, 0), PlayerPrefs.GetInt(OrderTargetKey, 0),
+                PlayerPrefs.GetInt(OrderProgressKey, 0), PlayerPrefs.GetInt(OrderRewardKey, 0));
 
             wallet.Changed += SaveCoins;
             upgrades.Changed += SaveUpgrades;
             items.Changed += SaveItems;
             collection.Changed += SaveCollection;
+            orders.Changed += SaveOrder;
         }
 
         void OnDestroy()
@@ -56,6 +68,7 @@ namespace DuckWash.Save
             upgrades.Changed -= SaveUpgrades;
             items.Changed -= SaveItems;
             collection.Changed -= SaveCollection;
+            orders.Changed -= SaveOrder;
         }
 
         void OnApplicationPause(bool paused)
@@ -78,6 +91,14 @@ namespace DuckWash.Save
             foreach (DuckType type in station.Types)
                 if (collection.Count(type) > 0) PlayerPrefs.SetInt(DuckCountKeyPrefix + type.Id, collection.Count(type));
             PlayerPrefs.SetInt(PerfectStreakKey, collection.PerfectStreak);
+        }
+
+        void SaveOrder()
+        {
+            PlayerPrefs.SetInt(OrderKindKey, (int)orders.Kind);
+            PlayerPrefs.SetInt(OrderTargetKey, orders.Target);
+            PlayerPrefs.SetInt(OrderProgressKey, orders.Progress);
+            PlayerPrefs.SetInt(OrderRewardKey, orders.Reward);
         }
 
         void SaveCoins(int coins) => PlayerPrefs.SetInt(CoinsKey, coins);
@@ -112,6 +133,8 @@ namespace DuckWash.Save
             }
             PlayerPrefs.DeleteKey(PerfectStreakKey);
             PlayerPrefs.DeleteKey(FoamMeterKey);
+            foreach (string key in new[] { OrderKindKey, OrderTargetKey, OrderProgressKey, OrderRewardKey })
+                PlayerPrefs.DeleteKey(key);
             PlayerPrefs.DeleteKey("last_seen");
             PlayerPrefs.Save();
             Debug.Log("Duck Wash save deleted. Restart Play mode to start fresh.");

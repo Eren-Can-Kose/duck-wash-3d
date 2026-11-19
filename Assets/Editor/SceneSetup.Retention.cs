@@ -35,6 +35,65 @@ public static partial class SceneSetup
         stationSo.ApplyModifiedPropertiesWithoutUndo();
 
         SetupBoostsAndRobot(station, progression, collection);
+        SetupStartBeltOrders(station, progression);
+    }
+
+    static void SetupStartBeltOrders(WashStation station, GameObject progression)
+    {
+        var orders = Ensure<OrderManager>(progression);
+        Set(orders, "station", station);
+        Set(orders, "wallet", Object.FindAnyObjectByType<Wallet>());
+        Set(orders, "foam", Object.FindAnyObjectByType<FoamAbility>());
+        Set(Object.FindAnyObjectByType<GameSave>(), "orders", orders);
+
+        // Toothbrush first in the item list, so new players start with it.
+        var items = Object.FindAnyObjectByType<ItemManager>();
+        var toothbrush = AssetDatabase.LoadAssetAtPath<ItemDefinition>("Assets/Data/Items/0_Toothbrush.asset");
+        var itemsSo = new SerializedObject(items);
+        SerializedProperty list = itemsSo.FindProperty("items");
+        var ordered = new System.Collections.Generic.List<Object> { toothbrush };
+        for (int i = 0; i < list.arraySize; i++)
+        {
+            Object item = list.GetArrayElementAtIndex(i).objectReferenceValue;
+            if (item != null && item != toothbrush) ordered.Add(item);
+        }
+        list.arraySize = ordered.Count;
+        for (int i = 0; i < ordered.Count; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = ordered[i];
+        itemsSo.ApplyModifiedPropertiesWithoutUndo();
+
+        // Belt behind the tub's far end, left of the faucet: three slots, next duck nearest the tub centre.
+        GameObject beltGo = Child("DuckBelt");
+        var belt = Ensure<DuckBelt>(beltGo);
+        var slots = new Object[3];
+        for (int i = 0; i < 3; i++)
+        {
+            Transform slot = beltGo.transform.Find("Slot" + i);
+            if (slot == null)
+            {
+                slot = new GameObject("Slot" + i).transform;
+                slot.SetParent(beltGo.transform, false);
+            }
+            slot.position = new Vector3(-0.45f - i * 0.36f, -0.12f, 2.4f);
+            slots[i] = slot;
+        }
+        Transform oldBelt = beltGo.transform.Find("Belt");
+        if (oldBelt != null) Object.DestroyImmediate(oldBelt.gameObject);
+        {
+            Material beltMat = MakeMat("Assets/Models/Items/BeltRubber.mat", new Color(0.18f, 0.2f, 0.24f), 0f);
+            Material railMat = MakeMat("Assets/Models/Items/BeltRail.mat", new Color(0.75f, 0.78f, 0.82f), 0f);
+            var beltRoot = new GameObject("Belt").transform;
+            beltRoot.SetParent(beltGo.transform, false);
+            Part(PrimitiveType.Cube, beltRoot, new Vector3(-0.85f, -0.24f, 2.4f), Vector3.zero, new Vector3(1.3f, 0.06f, 0.36f), beltMat);
+            Part(PrimitiveType.Cube, beltRoot, new Vector3(-0.85f, -0.2f, 2.23f), Vector3.zero, new Vector3(1.3f, 0.08f, 0.03f), railMat);
+            Part(PrimitiveType.Cube, beltRoot, new Vector3(-0.85f, -0.2f, 2.57f), Vector3.zero, new Vector3(1.3f, 0.08f, 0.03f), railMat);
+        }
+        var beltSo = new SerializedObject(belt);
+        beltSo.FindProperty("station").objectReferenceValue = station;
+        beltSo.FindProperty("duckPrefab").objectReferenceValue = new SerializedObject(station).FindProperty("duckPrefab").objectReferenceValue;
+        SerializedProperty slotProp = beltSo.FindProperty("slots");
+        slotProp.arraySize = 3;
+        for (int i = 0; i < 3; i++) slotProp.GetArrayElementAtIndex(i).objectReferenceValue = slots[i];
+        beltSo.ApplyModifiedPropertiesWithoutUndo();
     }
 
     static GameObject Child(string name)

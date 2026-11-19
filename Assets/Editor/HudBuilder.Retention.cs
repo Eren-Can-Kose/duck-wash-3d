@@ -21,7 +21,7 @@ public static partial class HudBuilder
     static readonly Color Emerald700 = Hex(0x047857);
     static readonly Color Emerald950 = Hex(0x022C22);
 
-    static readonly string[] RetentionSections = { "BeforeAfterCard", "CollectionPanel", "BoostBar", "WelcomeBackPanel", "AdOverlay" };
+    static readonly string[] RetentionSections = { "BeforeAfterCard", "CollectionPanel", "BoostBar", "WelcomeBackPanel", "AdOverlay", "OrderCard" };
 
     static void BuildRetention(GameObject hud)
     {
@@ -41,7 +41,8 @@ public static partial class HudBuilder
         BuildAdOverlay(hud);
         BuildBoostBar(hud);
         BuildWelcomeBack(hud);
-        WireStartGroups(hud, "BoostBar");
+        BuildOrderCard(hud);
+        WireStartGroups(hud, "BoostBar", "OrderCard");
 
         // Modals stay on top of every HUD widget; the welcome-back sheet and the ad overlay above the start screen.
         foreach (string modal in new[] { "MarketPanel", "CollectionPanel", "StartScreen", "HowToPanel", "WelcomeBackPanel", "AdOverlay" })
@@ -330,5 +331,40 @@ public static partial class HudBuilder
         so.FindProperty("overlayText").objectReferenceValue = text;
         so.ApplyModifiedPropertiesWithoutUndo();
         overlay.gameObject.SetActive(false);
+    }
+
+    // ───────────────────────────── orders ─────────────────────────────
+
+    static void BuildOrderCard(GameObject hud)
+    {
+        RectTransform card = Panel("OrderCard", hud.transform, roundRect, White85, 36f);
+        Anchor(card, new Vector2(0.5f, 1f), new Vector2(0f, -400f), new Vector2(1000f, 96f));
+        Icon("Icon", card, "money_bag", 52f, Vector2.zero).rectTransform.Let(r => Anchor(r, new Vector2(0f, 0.5f), new Vector2(54f, 4f), new Vector2(52f, 52f)));
+        TMP_Text description = Text("Description", card, "Sipariş: 12 ördek yıka", 30f, UiPalette.Slate800, bold, TextAlignmentOptions.MidlineLeft);
+        description.enableAutoSizing = true;
+        description.fontSizeMin = 22f;
+        description.fontSizeMax = 30f;
+        Place(description.rectTransform, new Vector2(0f, 0.35f), new Vector2(1f, 1f), new Vector2(96f, 0f), new Vector2(-330f, -6f));
+        TMP_Text progress = Text("Progress", card, "0/12", 28f, UiPalette.Sky600, bold, TextAlignmentOptions.MidlineRight);
+        Place(progress.rectTransform, new Vector2(0f, 0.35f), new Vector2(1f, 1f), new Vector2(0f, 0f), new Vector2(-220f, -6f));
+        TMP_Text reward = Text("Reward", card, "+0", 32f, UiPalette.Amber700, bold, TextAlignmentOptions.MidlineRight);
+        Place(reward.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(-200f, 0f), new Vector2(-82f, 0f));
+        Icon("Coin", card, "coin", 48f, Vector2.zero).rectTransform.Let(r => Anchor(r, new Vector2(1f, 0.5f), new Vector2(-50f, 0f), new Vector2(48f, 48f)));
+
+        RectTransform bar = Panel("Bar", card, pill, Slate200, 10f);
+        Place(bar, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(96f, 14f), new Vector2(-220f, 32f));
+        RectTransform fill = Panel("Fill", bar, pill, UiPalette.Emerald400, 8f);
+        Place(fill, Vector2.zero, new Vector2(0f, 1f), new Vector2(3f, 3f), new Vector2(-3f, -3f));
+
+        var view = EnsureOn<OrderCard>(hud);
+        var so = new SerializedObject(view);
+        so.FindProperty("orders").objectReferenceValue = Object.FindAnyObjectByType<OrderManager>();
+        so.FindProperty("hud").objectReferenceValue = hud.GetComponent<GameHUD>();
+        so.FindProperty("descriptionText").objectReferenceValue = description;
+        so.FindProperty("progressText").objectReferenceValue = progress;
+        so.FindProperty("rewardText").objectReferenceValue = reward;
+        so.FindProperty("progressFill").objectReferenceValue = fill;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        card.SetSiblingIndex(2);
     }
 }
