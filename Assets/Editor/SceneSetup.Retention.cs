@@ -36,6 +36,16 @@ public static partial class SceneSetup
 
         SetupBoostsAndRobot(station, progression, collection);
         SetupStartBeltOrders(station, progression);
+
+        var wallet2 = Object.FindAnyObjectByType<Wallet>();
+        var daily = Ensure<DuckWash.Progression.DailyRewards>(progression);
+        Set(daily, "station", station);
+        Set(daily, "wallet", wallet2);
+        Set(daily, "day7Duck", AssetDatabase.LoadAssetAtPath<DuckType>(DuckTypeDir + "3_Gold.asset"));
+        var quests = Ensure<DuckWash.Progression.QuestManager>(progression);
+        Set(quests, "station", station);
+        Set(quests, "wallet", wallet2);
+        Set(quests, "foam", Object.FindAnyObjectByType<FoamAbility>());
     }
 
     static void SetupStartBeltOrders(WashStation station, GameObject progression)

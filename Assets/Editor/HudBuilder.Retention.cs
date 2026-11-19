@@ -21,7 +21,7 @@ public static partial class HudBuilder
     static readonly Color Emerald700 = Hex(0x047857);
     static readonly Color Emerald950 = Hex(0x022C22);
 
-    static readonly string[] RetentionSections = { "BeforeAfterCard", "CollectionPanel", "BoostBar", "WelcomeBackPanel", "AdOverlay", "OrderCard" };
+    static readonly string[] RetentionSections = { "BeforeAfterCard", "CollectionPanel", "BoostBar", "WelcomeBackPanel", "AdOverlay", "OrderCard", "DailyPanel" };
 
     static void BuildRetention(GameObject hud)
     {
@@ -38,14 +38,16 @@ public static partial class HudBuilder
 
         Button collectionButton = BottomButton("CollectionButton", bottomBar, "duck", "Koleksiyon", Purple300, Purple500, Purple700, Color.white);
         BuildCollection(hud, collectionButton);
+        Button dailyButton = BottomButton("DailyButton", bottomBar, "trophy", "Görevler", Emerald300, Emerald500, Emerald700, Color.white);
         BuildAdOverlay(hud);
         BuildBoostBar(hud);
         BuildWelcomeBack(hud);
         BuildOrderCard(hud);
+        BuildDaily(hud, dailyButton);
         WireStartGroups(hud, "BoostBar", "OrderCard");
 
         // Modals stay on top of every HUD widget; the welcome-back sheet and the ad overlay above the start screen.
-        foreach (string modal in new[] { "MarketPanel", "CollectionPanel", "StartScreen", "HowToPanel", "WelcomeBackPanel", "AdOverlay" })
+        foreach (string modal in new[] { "MarketPanel", "CollectionPanel", "StartScreen", "HowToPanel", "DailyPanel", "WelcomeBackPanel", "AdOverlay" })
             root.Find(modal)?.SetAsLastSibling();
     }
 
@@ -366,5 +368,91 @@ public static partial class HudBuilder
         so.FindProperty("progressFill").objectReferenceValue = fill;
         so.ApplyModifiedPropertiesWithoutUndo();
         card.SetSiblingIndex(2);
+    }
+
+    // ───────────────────────────── daily calendar + quests ─────────────────────────────
+
+    static void BuildDaily(GameObject hud, Button openButton)
+    {
+        var daily = Object.FindAnyObjectByType<DuckWash.Progression.DailyRewards>();
+        var quests = Object.FindAnyObjectByType<DuckWash.Progression.QuestManager>();
+        RectTransform panel = Modal(hud, "DailyPanel", "trophy", "Görevler", "Her gün gel, ödülleri topla", 1560f, out RectTransform body, out Button close);
+        InfoStrip(body, -232f, "Günlük Giriş Ödülü", out TMP_Text streak);
+        streak.fontSize = 30f;
+
+        var tiles = new Object[7];
+        var rewards = new Object[7];
+        for (int i = 0; i < 7; i++)
+        {
+            RectTransform tile = Panel("Day" + i, body, roundRect, Color.white, 24f);
+            Anchor(tile, new Vector2(0.5f, 1f), new Vector2((i - 3) * 136f, -400f), new Vector2(128f, 170f));
+            TMP_Text dayLabel = Text("Label", tile, $"{i + 1}. Gün", 24f, UiPalette.Slate800, bold, TextAlignmentOptions.Center);
+            Anchor(dayLabel.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -22f), new Vector2(124f, 34f));
+            Icon("Coin", tile, i == 6 ? "crown" : "coin", 48f, new Vector2(0f, 6f));
+            TMP_Text reward = Text("Reward", tile, "0", 22f, UiPalette.Amber700, bold, TextAlignmentOptions.Center);
+            reward.enableAutoSizing = true;
+            reward.fontSizeMin = 14f;
+            reward.fontSizeMax = 22f;
+            Anchor(reward.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 30f), new Vector2(122f, 48f));
+            tiles[i] = tile.GetComponent<Image>();
+            rewards[i] = reward;
+        }
+
+        Button claim = WideButton("ClaimButton", body, new Vector2(-240f, 0f), new Vector2(440f, 120f), false, "Ödülü Al");
+        Button doubled = WideButton("DoubleButton", body, new Vector2(240f, 0f), new Vector2(440f, 120f), true, "2x Al (Reklam)");
+        foreach (Button b in new[] { claim, doubled })
+        {
+            var rect = (RectTransform)b.transform;
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 1f);
+            rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, -575f);
+        }
+
+        RectTransform page = ScrollPage("Quests", body, out RectTransform list);
+        page.offsetMax = new Vector2(-32f, -660f);
+        const int count = 5; // 3 daily + 2 weekly (QuestManager)
+        var titles = new Object[count];
+        var progress = new Object[count];
+        var buttons = new Object[count];
+        var labels = new Object[count];
+        for (int i = 0; i < count; i++)
+        {
+            RectTransform row = Row("Quest" + i, list, out Image icon, out TMP_Text title, out TMP_Text desc);
+            row.GetComponent<LayoutElement>().preferredHeight = 170f;
+            icon.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(IconDir + (i < 3 ? "sparkles" : "trophy") + ".png");
+            Button action = ActionButton(row, "Al", out TMP_Text label, out GameObject price, out TMP_Text _);
+            price.SetActive(false);
+            Object.DestroyImmediate(price);
+            ((RectTransform)action.transform).sizeDelta = new Vector2(200f, 110f);
+            titles[i] = title;
+            progress[i] = desc;
+            buttons[i] = action;
+            labels[i] = label;
+        }
+
+        // Red dot on the bottom-bar button.
+        RectTransform badge = Panel("Badge", Face(openButton), circle, Color.white, 0f);
+        Anchor(badge, new Vector2(1f, 1f), new Vector2(-6f, -6f), new Vector2(44f, 44f));
+        RectTransform dot = Panel("Dot", badge, circle, UiPalette.Rose500, 0f);
+        Place(dot, Vector2.zero, Vector2.one, new Vector2(6f, 6f), new Vector2(-6f, -6f));
+
+        var view = EnsureOn<DailyPanel>(hud);
+        ModalWire(view, panel.gameObject, openButton, close);
+        var so = new SerializedObject(view);
+        so.FindProperty("daily").objectReferenceValue = daily;
+        so.FindProperty("quests").objectReferenceValue = quests;
+        so.FindProperty("ads").objectReferenceValue = hud.GetComponent<AdService>();
+        so.FindProperty("badge").objectReferenceValue = badge.gameObject;
+        so.FindProperty("streakText").objectReferenceValue = streak;
+        SetArray(so.FindProperty("dayTiles"), tiles);
+        SetArray(so.FindProperty("dayRewards"), rewards);
+        so.FindProperty("claimButton").objectReferenceValue = claim;
+        so.FindProperty("doubleButton").objectReferenceValue = doubled;
+        so.FindProperty("claimLabel").objectReferenceValue = Face(claim).Find("Label").GetComponent<TMP_Text>();
+        SetArray(so.FindProperty("questTitles"), titles);
+        SetArray(so.FindProperty("questProgress"), progress);
+        SetArray(so.FindProperty("questButtons"), buttons);
+        SetArray(so.FindProperty("questLabels"), labels);
+        so.ApplyModifiedPropertiesWithoutUndo();
+        panel.gameObject.SetActive(false);
     }
 }

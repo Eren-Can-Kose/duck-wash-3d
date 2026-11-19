@@ -135,7 +135,8 @@ namespace DuckWash.Save
             PlayerPrefs.DeleteKey(FoamMeterKey);
             foreach (string key in new[] { OrderKindKey, OrderTargetKey, OrderProgressKey, OrderRewardKey })
                 PlayerPrefs.DeleteKey(key);
-            PlayerPrefs.DeleteKey("last_seen");
+            foreach (string key in new[] { "last_seen", "daily.day", "daily.last", "quest.day", "quest.week", "quest.state" })
+                PlayerPrefs.DeleteKey(key);
             PlayerPrefs.Save();
             Debug.Log("Duck Wash save deleted. Restart Play mode to start fresh.");
         }
