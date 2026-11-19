@@ -2,28 +2,48 @@ using System.Collections;
 using DuckWash.Cleaning;
 using DuckWash.Economy;
 using DuckWash.Gameplay;
+using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace DuckWash.UI
 {
-    /// <summary>Coin counter, cleaning progress bar, "+coins" popups and the first-time controls hint.</summary>
+    /// <summary>Coin counter, duck label, cleaning progress card, "+coins" popups and the first-time controls hint.</summary>
     public class GameHUD : MonoBehaviour
     {
+        const string DuckTitle = "Klasik Sarı Ördek";
+
         [SerializeField] WashStation station;
         [SerializeField] Wallet wallet;
-        [SerializeField] Text coinText;
+        [SerializeField] TMP_Text coinText;
+        [SerializeField] TMP_Text progressPercentText;
+        [SerializeField] TMP_Text duckStageText;
+        [SerializeField] TMP_Text duckTitleText;
         [SerializeField] RectTransform progressFill;
         [SerializeField] GameObject controlsHint;
         [SerializeField] float coinPunchDuration = 0.25f;
 
+        [Header("Controls hint bounce")]
+        [SerializeField] float hintBounceHeight = 12f;
+        [SerializeField] float hintBouncePeriod = 1f;
+
         [Header("Coin popup")]
-        [SerializeField, Tooltip("Inactive Text used as the template for '+N' popups.")] Text coinPopupTemplate;
-        [SerializeField] float popupDuration = 0.9f;
-        [SerializeField] float popupRise = 220f;
+        [SerializeField, Tooltip("Inactive text used as the template for '+N' popups; an optional child image is the coin icon.")] TMP_Text coinPopupTemplate;
+        [SerializeField] float popupDuration = 0.95f;
+        [SerializeField] float popupRise = 230f;
 
         float coinPunchTime = -1f;
         int shownCoinsPerDuck = -1;
+        int shownPercent = -1;
+        int shownDucks = -1;
+        Vector2 hintBasePosition;
+        RectTransform hintRect;
+
+        void Awake()
+        {
+            hintRect = controlsHint.transform as RectTransform;
+            if (hintRect != null) hintBasePosition = hintRect.anchoredPosition;
+            duckTitleText.text = DuckTitle;
+        }
 
         void OnEnable()
         {
@@ -43,7 +63,26 @@ namespace DuckWash.UI
             float progress = station.CurrentDuck != null ? station.CurrentDuck.Progress : 0f;
             progressFill.anchorMax = new Vector2(progress, 1f);
 
+            int percent = Mathf.FloorToInt(progress * 100f);
+            if (percent != shownPercent)
+            {
+                shownPercent = percent;
+                progressPercentText.text = $"%{percent}";
+            }
+
+            if (station.DucksCleaned != shownDucks)
+            {
+                shownDucks = station.DucksCleaned;
+                duckStageText.text = $"Ördek #{station.DucksCleaned + 1}";
+            }
+
             if (controlsHint.activeSelf && station.DucksCleaned > 0) controlsHint.SetActive(false);
+            if (controlsHint.activeSelf && hintRect != null)
+            {
+                float wave = Mathf.Sin(Time.time * 2f * Mathf.PI / hintBouncePeriod);
+                hintRect.anchoredPosition = hintBasePosition + Vector2.up * (wave * hintBounceHeight);
+            }
+
             if (station.CoinsPerDuck != shownCoinsPerDuck) SetCoinText(wallet.Coins);
 
             if (coinPunchTime >= 0f)
@@ -68,10 +107,12 @@ namespace DuckWash.UI
 
         IEnumerator PlayCoinPopup(Vector3 worldPosition, int coins)
         {
-            Text popup = Instantiate(coinPopupTemplate, coinPopupTemplate.transform.parent);
+            TMP_Text popup = Instantiate(coinPopupTemplate, coinPopupTemplate.transform.parent);
             popup.text = $"+{coins}";
             popup.gameObject.SetActive(true);
+            PlaceIcon(popup);
 
+            var group = popup.GetComponent<CanvasGroup>();
             var rect = popup.rectTransform;
             rect.position = Camera.main.WorldToScreenPoint(worldPosition + Vector3.up * 0.6f);
             Vector3 start = rect.position;
@@ -82,20 +123,32 @@ namespace DuckWash.UI
             {
                 float t = time / popupDuration;
                 rect.position = start + Vector3.up * (rise * (1f - (1f - t) * (1f - t)));
-                rect.localScale = Vector3.one * (t < 0.15f ? Mathf.Lerp(0.5f, 1.2f, t / 0.15f) : Mathf.Lerp(1.2f, 1f, (t - 0.15f) / 0.85f));
-                popup.color = new Color(color.r, color.g, color.b, t < 0.6f ? 1f : 1f - (t - 0.6f) / 0.4f);
+                rect.localScale = Vector3.one * (t < 0.2f ? Mathf.Lerp(0.7f, 1.18f, t / 0.2f) : Mathf.Lerp(1.18f, 1f, (t - 0.2f) / 0.8f));
+                float alpha = t < 0.2f ? t / 0.2f : 1f - (t - 0.2f) / 0.8f;
+                if (group != null) group.alpha = alpha;
+                else popup.color = new Color(color.r, color.g, color.b, alpha);
                 yield return null;
             }
 
             Destroy(popup.gameObject);
         }
 
-        /// <summary>Total coins, with what the current duck pays in brackets: "1,250 (+12)".</summary>
+        /// <summary>Puts the popup's coin icon (first child, if any) just right of the "+N" text.</summary>
+        static void PlaceIcon(TMP_Text popup)
+        {
+            if (popup.transform.childCount == 0) return;
+            var icon = popup.transform.GetChild(0) as RectTransform;
+            if (icon == null) return;
+            float textWidth = popup.GetPreferredValues(popup.text).x;
+            float offset = (textWidth + icon.rect.width) * 0.5f + 8f;
+            icon.anchoredPosition = new Vector2(offset, icon.anchoredPosition.y);
+        }
+
+        /// <summary>Total coins, with what the current duck pays in a smaller bracket: "1,250 (+12)".</summary>
         void SetCoinText(int coins)
         {
             shownCoinsPerDuck = station.CoinsPerDuck;
-            int smallSize = Mathf.RoundToInt(coinText.fontSize * 0.6f);
-            coinText.text = $"{coins:N0} <size={smallSize}><color=#FFF3B0>(+{shownCoinsPerDuck:N0})</color></size>";
+            coinText.text = $"{coins:N0} <size=70%><color=#451A03B3>(+{shownCoinsPerDuck:N0})</color></size>";
         }
     }
 }
