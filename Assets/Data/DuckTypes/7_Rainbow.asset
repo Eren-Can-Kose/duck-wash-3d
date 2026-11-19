@@ -31,5 +31,5 @@ MonoBehaviour:
   isBoss: 0
   secret: 1
   hint: "Di\u011Fer b\xFCt\xFCn \xF6rdek t\xFCrlerini ke\u015Ffet."
-  incomePerMinute: 40
+  incomePerMinute: 10
   accessory: {fileID: 8595244098898189111, guid: 8d7a8957586d0bb4588184bb0ce5a079, type: 3}

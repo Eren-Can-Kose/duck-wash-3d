@@ -31,5 +31,5 @@ MonoBehaviour:
   isBoss: 0
   secret: 1
   hint: "\xDCst \xFCste 3 kusursuz y\u0131kama yap."
-  incomePerMinute: 15
+  incomePerMinute: 4
   accessory: {fileID: 3836583718202504161, guid: 80e6381ecf6fb174d927d0bd568ea100, type: 3}

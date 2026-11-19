@@ -31,5 +31,5 @@ MonoBehaviour:
   isBoss: 0
   secret: 0
   hint: 
-  incomePerMinute: 1
+  incomePerMinute: 0.25
   accessory: {fileID: 0}

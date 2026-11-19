@@ -31,5 +31,5 @@ MonoBehaviour:
   isBoss: 0
   secret: 1
   hint: "Gece yar\u0131s\u0131ndan sonra \xF6rdek y\u0131ka."
-  incomePerMinute: 12
+  incomePerMinute: 3
   accessory: {fileID: 4684462419813572084, guid: feb0a20c98fe29d49b21cfd5363131bc, type: 3}

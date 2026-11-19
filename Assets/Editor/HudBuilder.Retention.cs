@@ -1,4 +1,7 @@
+using DuckWash.Ads;
 using DuckWash.Collection;
+using DuckWash.Economy;
+using DuckWash.Save;
 using DuckWash.Gameplay;
 using DuckWash.UI;
 using TMPro;
@@ -18,7 +21,7 @@ public static partial class HudBuilder
     static readonly Color Emerald700 = Hex(0x047857);
     static readonly Color Emerald950 = Hex(0x022C22);
 
-    static readonly string[] RetentionSections = { "BeforeAfterCard", "CollectionPanel" };
+    static readonly string[] RetentionSections = { "BeforeAfterCard", "CollectionPanel", "BoostBar", "WelcomeBackPanel", "AdOverlay" };
 
     static void BuildRetention(GameObject hud)
     {
@@ -35,23 +38,27 @@ public static partial class HudBuilder
 
         Button collectionButton = BottomButton("CollectionButton", bottomBar, "duck", "Koleksiyon", Purple300, Purple500, Purple700, Color.white);
         BuildCollection(hud, collectionButton);
+        BuildAdOverlay(hud);
+        BuildBoostBar(hud);
+        BuildWelcomeBack(hud);
+        WireStartGroups(hud, "BoostBar");
 
-        // Modals stay on top of every HUD widget.
-        foreach (string modal in new[] { "MarketPanel", "CollectionPanel", "StartScreen", "HowToPanel" })
+        // Modals stay on top of every HUD widget; the welcome-back sheet and the ad overlay above the start screen.
+        foreach (string modal in new[] { "MarketPanel", "CollectionPanel", "StartScreen", "HowToPanel", "WelcomeBackPanel", "AdOverlay" })
             root.Find(modal)?.SetAsLastSibling();
     }
 
     static void BuildBeforeAfter(GameObject hud, WashStation station)
     {
         RectTransform card = Panel("BeforeAfterCard", hud.transform, roundRect, Color.white, CardRadius);
-        Anchor(card, new Vector2(0.5f, 0f), new Vector2(0f, 420f), new Vector2(700f, 380f));
+        Anchor(card, new Vector2(0.5f, 0f), new Vector2(0f, 420f), new Vector2(640f, 380f));
         RectTransform fill = Panel("Fill", card, roundRect, Sky50, CardRadius - 8f);
         Place(fill, Vector2.zero, Vector2.one, new Vector2(8f, 8f), new Vector2(-8f, -8f));
 
         RawImage Snapshot(string name, string caption, float x)
         {
             RectTransform frame = Panel(name, card, roundRect, UiPalette.Sky200, 28f);
-            Anchor(frame, new Vector2(0.5f, 0.5f), new Vector2(x, 24f), new Vector2(300f, 270f));
+            Anchor(frame, new Vector2(0.5f, 0.5f), new Vector2(x, 24f), new Vector2(280f, 270f));
             RectTransform imageRect = Rect("Image", frame);
             Place(imageRect, Vector2.zero, Vector2.one, new Vector2(6f, 6f), new Vector2(-6f, -6f));
             imageRect.gameObject.AddComponent<RectMask2D>();
@@ -62,8 +69,8 @@ public static partial class HudBuilder
             return image;
         }
 
-        RawImage before = Snapshot("Before", "Önce", -165f);
-        RawImage after = Snapshot("After", "Sonra", 165f);
+        RawImage before = Snapshot("Before", "Önce", -150f);
+        RawImage after = Snapshot("After", "Sonra", 150f);
         var group = card.gameObject.AddComponent<CanvasGroup>();
         group.interactable = group.blocksRaycasts = false;
 
@@ -187,5 +194,141 @@ public static partial class HudBuilder
         panelSo.FindProperty("incomeText").objectReferenceValue = income;
         panelSo.ApplyModifiedPropertiesWithoutUndo();
         panel.gameObject.SetActive(false);
+    }
+
+    // ───────────────────────────── boosts, welcome back, ads ─────────────────────────────
+
+    /// <summary>Adds extra HUD widgets to the start screen's fade list so they hide behind it like the rest of the HUD.</summary>
+    static void WireStartGroups(GameObject hud, params string[] names)
+    {
+        var so = new SerializedObject(hud.GetComponent<StartScreen>());
+        SerializedProperty groups = so.FindProperty("hudGroups");
+        foreach (string name in names)
+        {
+            var group = EnsureOn<CanvasGroup>(hud.transform.Find(name).gameObject);
+            groups.arraySize++;
+            groups.GetArrayElementAtIndex(groups.arraySize - 1).objectReferenceValue = group;
+        }
+        so.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    static Button SideBoost(string name, Transform parent, Vector2 position, string icon, string label, out TMP_Text labelText)
+    {
+        Button button = Button3D(name, parent, new Vector2(170f, 140f), UiPalette.Amber300, UiPalette.Amber500, UiPalette.Amber700, Color.white, 6f);
+        Anchor((RectTransform)button.transform, new Vector2(0f, 0f), position, new Vector2(170f, 140f));
+        RectTransform face = Face(button);
+        Icon("Icon", face, icon, 56f, new Vector2(0f, 22f));
+        labelText = Text("Label", face, label, 28f, UiPalette.Amber950, bold, TextAlignmentOptions.Center);
+        labelText.enableAutoSizing = true;
+        labelText.fontSizeMin = 20f;
+        labelText.fontSizeMax = 28f;
+        Anchor(labelText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -34f), new Vector2(156f, 40f));
+        RectTransform tag = Panel("AdTag", face, pill, UiPalette.Sky600, 16f);
+        Anchor(tag, new Vector2(0.5f, 1f), new Vector2(0f, 4f), new Vector2(110f, 34f));
+        TMP_Text tagText = Text("Text", tag, "Reklam", 22f, Color.white, bold, TextAlignmentOptions.Center);
+        Place(tagText.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        return button;
+    }
+
+    static void BuildBoostBar(GameObject hud)
+    {
+        RectTransform bar = Rect("BoostBar", hud.transform);
+        Place(bar, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+
+        Button coins = SideBoost("CoinsBoost", bar, new Vector2(115f, 330f), "money_bag", "2x Altın", out TMP_Text coinsLabel);
+        Button golden = SideBoost("GoldenBoost", bar, new Vector2(115f, 500f), "clover", "Altın Saat", out TMP_Text goldenLabel);
+
+        // Köpürt!: round button with a radial meter.
+        RectTransform foamRoot = Panel("FoamButton", bar, circle, UiPalette.Sky200, 0f);
+        Anchor(foamRoot, new Vector2(1f, 0f), new Vector2(-130f, 370f), new Vector2(200f, 200f));
+        var foamImage = foamRoot.GetComponent<Image>();
+        foamImage.raycastTarget = true;
+        RectTransform fillRect = Panel("Meter", foamRoot, circle, UiPalette.Cyan400, 0f);
+        Place(fillRect, Vector2.zero, Vector2.one, new Vector2(6f, 6f), new Vector2(-6f, -6f));
+        var fill = fillRect.GetComponent<Image>();
+        fill.type = Image.Type.Filled;
+        fill.fillMethod = Image.FillMethod.Radial360;
+        fill.fillOrigin = (int)Image.Origin360.Top;
+        fill.fillClockwise = true;
+        RectTransform inner = Panel("Inner", foamRoot, circle, Color.white, 0f);
+        Place(inner, Vector2.zero, Vector2.one, new Vector2(22f, 22f), new Vector2(-22f, -22f));
+        Icon("Icon", inner, "bubbles", 70f, new Vector2(0f, 18f));
+        TMP_Text foamLabel = Text("Label", inner, "%0", 30f, UiPalette.Sky700, bold, TextAlignmentOptions.Center);
+        Anchor(foamLabel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -40f), new Vector2(150f, 40f));
+        var foamButton = foamRoot.gameObject.AddComponent<Button>();
+        foamButton.targetGraphic = foamImage;
+
+        var view = EnsureOn<BoostBar>(hud);
+        var so = new SerializedObject(view);
+        so.FindProperty("foam").objectReferenceValue = Object.FindAnyObjectByType<FoamAbility>();
+        so.FindProperty("boosts").objectReferenceValue = Object.FindAnyObjectByType<BoostManager>();
+        so.FindProperty("ads").objectReferenceValue = hud.GetComponent<AdService>();
+        so.FindProperty("foamButton").objectReferenceValue = foamButton;
+        so.FindProperty("foamFill").objectReferenceValue = fill;
+        so.FindProperty("foamLabel").objectReferenceValue = foamLabel;
+        so.FindProperty("foamPulse").objectReferenceValue = foamRoot;
+        so.FindProperty("coinsButton").objectReferenceValue = coins;
+        so.FindProperty("coinsLabel").objectReferenceValue = coinsLabel;
+        so.FindProperty("goldenButton").objectReferenceValue = golden;
+        so.FindProperty("goldenLabel").objectReferenceValue = goldenLabel;
+        so.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    static Button WideButton(string name, Transform parent, Vector2 position, Vector2 size, bool amber, string label)
+    {
+        Button button = amber
+            ? Button3D(name, parent, size, UiPalette.Amber300, UiPalette.Amber500, UiPalette.Amber700, Color.white, 8f)
+            : Button3D(name, parent, size, UiPalette.Sky400, UiPalette.Sky600, UiPalette.Sky700, Color.white, 8f);
+        Anchor((RectTransform)button.transform, new Vector2(0.5f, 0f), position, size);
+        TMP_Text text = Text("Label", Face(button), label, 42f, amber ? UiPalette.Amber950 : Color.white, bold, TextAlignmentOptions.Center);
+        text.enableAutoSizing = true;
+        text.fontSizeMin = 24f;
+        text.fontSizeMax = 42f;
+        Place(text.rectTransform, Vector2.zero, Vector2.one, new Vector2(16f, 8f), new Vector2(-16f, -8f));
+        return button;
+    }
+
+    static void BuildWelcomeBack(GameObject hud)
+    {
+        RectTransform panel = Modal(hud, "WelcomeBackPanel", "robot", "Tekrar Hoş Geldin!", "Sen yokken de kazandın", 900f, out RectTransform body, out Button close);
+        TMP_Text text = Text("Body", body, "", 36f, UiPalette.Slate500, semiBold, TextAlignmentOptions.Center);
+        text.textWrappingMode = TextWrappingModes.Normal;
+        Anchor(text.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -260f), new Vector2(ModalWidth - 140f, 140f));
+        TMP_Text amount = Text("Amount", body, "+0", 96f, UiPalette.Amber700, bold, TextAlignmentOptions.MidlineRight);
+        Anchor(amount.rectTransform, new Vector2(0.5f, 1f), new Vector2(-70f, -420f), new Vector2(500f, 130f));
+        Icon("Coin", body, "coin", 96f, Vector2.zero).rectTransform.Let(r => Anchor(r, new Vector2(0.5f, 1f), new Vector2(250f, -420f), new Vector2(96f, 96f)));
+        Button collect = WideButton("CollectButton", body, new Vector2(-240f, 120f), new Vector2(440f, 150f), false, "Topla");
+        Button doubled = WideButton("DoubleButton", body, new Vector2(240f, 120f), new Vector2(440f, 150f), true, "2x Topla (Reklam)");
+
+        var view = EnsureOn<WelcomeBackPanel>(hud);
+        ModalWire(view, panel.gameObject, null, close);
+        var so = new SerializedObject(view);
+        so.FindProperty("offline").objectReferenceValue = Object.FindAnyObjectByType<OfflineEarnings>();
+        so.FindProperty("wallet").objectReferenceValue = Object.FindAnyObjectByType<Wallet>();
+        so.FindProperty("ads").objectReferenceValue = hud.GetComponent<AdService>();
+        so.FindProperty("bodyText").objectReferenceValue = text;
+        so.FindProperty("amountText").objectReferenceValue = amount;
+        so.FindProperty("collectButton").objectReferenceValue = collect;
+        so.FindProperty("doubleButton").objectReferenceValue = doubled;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        panel.gameObject.SetActive(false);
+    }
+
+    static void BuildAdOverlay(GameObject hud)
+    {
+        RectTransform overlay = Panel("AdOverlay", hud.transform, null, new Color(0.02f, 0.03f, 0.08f, 0.94f), 0f);
+        overlay.GetComponent<Image>().raycastTarget = true;
+        Place(overlay, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        TMP_Text text = Text("Text", overlay, "Reklam (test)", 56f, Color.white, bold, TextAlignmentOptions.Center);
+        text.textWrappingMode = TextWrappingModes.Normal;
+        Anchor(text.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900f, 500f));
+
+        var ads = EnsureOn<AdService>(hud);
+        var so = new SerializedObject(ads);
+        so.FindProperty("station").objectReferenceValue = Object.FindAnyObjectByType<WashStation>();
+        so.FindProperty("overlay").objectReferenceValue = overlay.gameObject;
+        so.FindProperty("overlayText").objectReferenceValue = text;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        overlay.gameObject.SetActive(false);
     }
 }

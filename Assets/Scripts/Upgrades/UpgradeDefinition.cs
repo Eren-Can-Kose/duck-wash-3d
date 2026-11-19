@@ -1,3 +1,4 @@
+using DuckWash.Items;
 using UnityEngine;
 
 namespace DuckWash.Upgrades
@@ -14,6 +15,7 @@ namespace DuckWash.Upgrades
         [SerializeField, TextArea] string description = "";
         [SerializeField] Sprite icon;
         [SerializeField, Min(0)] int maxLevel = 10;
+        [SerializeField, Tooltip("Optional: the upgrade can only be bought once this market item is owned.")] ItemDefinition requiredItem;
 
         [Header("Effect")]
         [SerializeField] float baseValue = 1f;
@@ -28,6 +30,7 @@ namespace DuckWash.Upgrades
         public string Description => description;
         public Sprite Icon => icon;
         public int MaxLevel => maxLevel;
+        public ItemDefinition RequiredItem => requiredItem;
 
         public float ValueAt(int level) => baseValue * Mathf.Pow(valueGrowth, level);
 

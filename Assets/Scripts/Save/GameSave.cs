@@ -22,12 +22,14 @@ namespace DuckWash.Save
         const string DuckUnlockedKeyPrefix = "duck_unlocked."; // legacy (before wash counts)
         const string DuckCountKeyPrefix = "duck_count.";
         const string PerfectStreakKey = "secret_streak";
+        const string FoamMeterKey = "foam_meter";
 
         [SerializeField] Wallet wallet;
         [SerializeField] UpgradeManager upgrades;
         [SerializeField] ItemManager items;
         [SerializeField] WashStation station;
         [SerializeField] CollectionManager collection;
+        [SerializeField] FoamAbility foam;
 
         void Awake()
         {
@@ -39,6 +41,7 @@ namespace DuckWash.Save
             items.Load(item => PlayerPrefs.GetInt(ItemKeyPrefix + item.Id, 0) == 1, PlayerPrefs.GetString(EquippedToolKey, ""));
             collection.Load(type => PlayerPrefs.GetInt(DuckCountKeyPrefix + type.Id, PlayerPrefs.GetInt(DuckUnlockedKeyPrefix + type.Id, 0)),
                 PlayerPrefs.GetInt(PerfectStreakKey, 0));
+            foam.Load(PlayerPrefs.GetFloat(FoamMeterKey, 0f));
 
             wallet.Changed += SaveCoins;
             upgrades.Changed += SaveUpgrades;
@@ -57,11 +60,14 @@ namespace DuckWash.Save
 
         void OnApplicationPause(bool paused)
         {
-            if (paused) PlayerPrefs.Save();
+            if (!paused) return;
+            PlayerPrefs.SetFloat(FoamMeterKey, foam.Meter);
+            PlayerPrefs.Save();
         }
 
         void OnApplicationQuit()
         {
+            PlayerPrefs.SetFloat(FoamMeterKey, foam.Meter);
             PlayerPrefs.Save();
         }
 
@@ -105,6 +111,8 @@ namespace DuckWash.Save
                 PlayerPrefs.DeleteKey(DuckCountKeyPrefix + type.Id);
             }
             PlayerPrefs.DeleteKey(PerfectStreakKey);
+            PlayerPrefs.DeleteKey(FoamMeterKey);
+            PlayerPrefs.DeleteKey("last_seen");
             PlayerPrefs.Save();
             Debug.Log("Duck Wash save deleted. Restart Play mode to start fresh.");
         }

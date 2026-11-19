@@ -12,6 +12,7 @@ namespace DuckWash.UI
         [SerializeField] UpgradeDefinition upgrade;
         [SerializeField] UpgradeManager manager;
         [SerializeField] Wallet wallet;
+        [SerializeField] DuckWash.Items.ItemManager items;
         [SerializeField] Image iconImage;
         [SerializeField] TMP_Text titleText;
         [SerializeField] TMP_Text levelText;
@@ -24,6 +25,7 @@ namespace DuckWash.UI
             buyButton.onClick.AddListener(Buy);
             wallet.Changed += OnCoinsChanged;
             manager.Changed += Refresh;
+            items.Changed += Refresh;
             Refresh();
         }
 
@@ -32,6 +34,7 @@ namespace DuckWash.UI
             buyButton.onClick.RemoveListener(Buy);
             wallet.Changed -= OnCoinsChanged;
             manager.Changed -= Refresh;
+            items.Changed -= Refresh;
         }
 
         void Buy() => manager.TryBuy(upgrade);
@@ -45,10 +48,11 @@ namespace DuckWash.UI
 
             iconImage.sprite = upgrade.Icon;
             titleText.text = upgrade.Title;
-            descriptionText.text = upgrade.Description;
+            bool locked = manager.IsLocked(upgrade);
+            descriptionText.text = locked ? $"Önce {upgrade.RequiredItem.Title} satın al." : upgrade.Description;
             levelText.text = maxed ? "MAKS" : $"Sv.{manager.GetLevel(upgrade) + 1}";
             costText.text = maxed ? "MAKS" : cost.ToString("N0");
-            buyButton.interactable = !maxed && wallet.Coins >= cost;
+            buyButton.interactable = !locked && !maxed && wallet.Coins >= cost;
         }
     }
 }

@@ -48,7 +48,7 @@ namespace DuckWash.UI
         {
             int coins = wallet.Coins;
             foreach (UpgradeDefinition upgrade in upgrades.Definitions)
-                if (!upgrades.IsMaxed(upgrade) && upgrades.NextCost(upgrade) <= coins) return true;
+                if (!upgrades.IsLocked(upgrade) && !upgrades.IsMaxed(upgrade) && upgrades.NextCost(upgrade) <= coins) return true;
             foreach (ItemDefinition item in items.Items)
                 if (!items.IsOwned(item) && item.Cost <= coins) return true;
             return false;

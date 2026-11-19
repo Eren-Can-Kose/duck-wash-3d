@@ -359,6 +359,7 @@ public static partial class HudBuilder
             so.FindProperty("upgrade").objectReferenceValue = upgrade;
             so.FindProperty("manager").objectReferenceValue = upgrades;
             so.FindProperty("wallet").objectReferenceValue = wallet;
+            so.FindProperty("items").objectReferenceValue = items;
             so.FindProperty("iconImage").objectReferenceValue = icon;
             so.FindProperty("titleText").objectReferenceValue = rowTitle;
             so.FindProperty("levelText").objectReferenceValue = level;

@@ -1,0 +1,53 @@
+using DuckWash.Ads;
+using DuckWash.Economy;
+using DuckWash.Save;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace DuckWash.UI
+{
+    /// <summary>"Tekrar hoş geldin!": shows the offline earnings; Topla pays them, 2x Topla pays double after a rewarded ad.</summary>
+    public class WelcomeBackPanel : ModalPanel
+    {
+        [SerializeField] OfflineEarnings offline;
+        [SerializeField] Wallet wallet;
+        [SerializeField] AdService ads;
+        [SerializeField] TMP_Text bodyText;
+        [SerializeField] TMP_Text amountText;
+        [SerializeField] Button collectButton;
+        [SerializeField] Button doubleButton;
+
+        int pending;
+
+        protected override void Awake()
+        {
+            base.Awake();
+            collectButton.onClick.AddListener(() => Pay(1));
+            closeButton.onClick.AddListener(() => Pay(1)); // closing with ✕ still pays the normal amount
+            doubleButton.onClick.AddListener(() => ads.ShowRewarded("Çevrimdışı kazancı ikiye katla", ok => Pay(ok ? 2 : 1)));
+            offline.Ready += Show;
+        }
+
+        void OnDestroy() => offline.Ready -= Show;
+
+        void Show(int coins, int minutes, int robotDucks)
+        {
+            pending = coins;
+            string time = minutes >= 60 ? $"{minutes / 60} sa {minutes % 60} dk" : $"{minutes} dk";
+            bodyText.text = robotDucks > 0
+                ? $"{time} boyunca vitrinin kazandı ve robotun {robotDucks} ördek yıkadı!"
+                : $"{time} boyunca vitrinin senin için kazandı!";
+            amountText.text = $"+{coins:N0}";
+            Open();
+        }
+
+        void Pay(int multiplier)
+        {
+            if (pending <= 0) return;
+            wallet.Add(pending * multiplier);
+            pending = 0;
+            Close();
+        }
+    }
+}

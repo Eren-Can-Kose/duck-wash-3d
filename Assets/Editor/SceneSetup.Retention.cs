@@ -1,4 +1,7 @@
+using DuckWash.Cleaning;
 using DuckWash.Collection;
+using DuckWash.Items;
+using DuckWash.Upgrades;
 using DuckWash.Economy;
 using DuckWash.Gameplay;
 using DuckWash.Save;
@@ -30,5 +33,105 @@ public static partial class SceneSetup
         for (int i = 0; i < secretFiles.Length; i++)
             secrets.GetArrayElementAtIndex(i).objectReferenceValue = AssetDatabase.LoadAssetAtPath<DuckType>(DuckTypeDir + secretFiles[i] + ".asset");
         stationSo.ApplyModifiedPropertiesWithoutUndo();
+
+        SetupBoostsAndRobot(station, progression, collection);
+    }
+
+    static GameObject Child(string name)
+    {
+        GameObject go = GameObject.Find(name);
+        return go != null ? go : new GameObject(name);
+    }
+
+    static void SetupBoostsAndRobot(WashStation station, GameObject progression, CollectionManager collection)
+    {
+        var upgrades = Object.FindAnyObjectByType<UpgradeManager>();
+        var items = Object.FindAnyObjectByType<ItemManager>();
+        var brush = Object.FindAnyObjectByType<CleaningBrush>();
+
+        GameObject boostsGo = Child("Boosts");
+        var boosts = Ensure<BoostManager>(boostsGo);
+        Set(boosts, "station", station);
+        var foam = Ensure<FoamAbility>(boostsGo);
+        Set(foam, "brush", brush);
+        Set(foam, "boosts", boosts);
+
+        // Mini Robot: placeholder model built from primitives (no colliders).
+        GameObject robotGo = Child("MiniRobot");
+        var robot = Ensure<MiniRobot>(robotGo);
+        Transform model = robotGo.transform.Find("Model");
+        if (model == null) model = BuildRobotModel(robotGo.transform);
+        var robotItem = AssetDatabase.LoadAssetAtPath<ItemDefinition>("Assets/Data/Items/5_MiniRobot.asset");
+        Set(robot, "station", station);
+        Set(robot, "items", items);
+        Set(robot, "robotItem", robotItem);
+        Set(robot, "model", model);
+
+        var itemsSo = new SerializedObject(items);
+        SerializedProperty list = itemsSo.FindProperty("items");
+        bool listed = false;
+        for (int i = 0; i < list.arraySize; i++) listed |= list.GetArrayElementAtIndex(i).objectReferenceValue == robotItem;
+        if (!listed)
+        {
+            list.arraySize++;
+            list.GetArrayElementAtIndex(list.arraySize - 1).objectReferenceValue = robotItem;
+            itemsSo.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        Set(upgrades, "boosts", boosts);
+        Set(upgrades, "robot", robot);
+        Set(upgrades, "robotSpeed", AssetDatabase.LoadAssetAtPath<UpgradeDefinition>("Assets/Data/Upgrades/RobotSpeed.asset"));
+        Set(Object.FindAnyObjectByType<GameSave>(), "foam", foam);
+
+        var offline = Ensure<OfflineEarnings>(progression);
+        Set(offline, "collection", collection);
+        Set(offline, "robot", robot);
+        Set(offline, "station", station);
+    }
+
+    static Transform BuildRobotModel(Transform parent)
+    {
+        var model = new GameObject("Model").transform;
+        model.SetParent(parent, false);
+        Material body = MakeMat("Assets/Models/Items/RobotBody.mat", new Color(0.85f, 0.9f, 0.95f), 0f);
+        Material eye = MakeMat("Assets/Models/Items/RobotEye.mat", new Color(0.2f, 0.9f, 1f), 2f);
+        Part(PrimitiveType.Sphere, model, Vector3.zero, Vector3.zero, new Vector3(0.28f, 0.24f, 0.28f), body);
+        Part(PrimitiveType.Cube, model, new Vector3(0f, 0f, 0.12f), Vector3.zero, new Vector3(0.2f, 0.09f, 0.04f), MakeMat("Assets/Models/Items/RobotVisor.mat", new Color(0.1f, 0.12f, 0.18f), 0f));
+        Part(PrimitiveType.Sphere, model, new Vector3(-0.05f, 0f, 0.14f), Vector3.zero, Vector3.one * 0.045f, eye);
+        Part(PrimitiveType.Sphere, model, new Vector3(0.05f, 0f, 0.14f), Vector3.zero, Vector3.one * 0.045f, eye);
+        Part(PrimitiveType.Cylinder, model, new Vector3(0f, 0.16f, 0f), Vector3.zero, new Vector3(0.015f, 0.05f, 0.015f), body);
+        Part(PrimitiveType.Sphere, model, new Vector3(0f, 0.22f, 0f), Vector3.zero, Vector3.one * 0.04f, eye);
+        Part(PrimitiveType.Cylinder, model, new Vector3(0f, -0.14f, 0f), Vector3.zero, new Vector3(0.1f, 0.02f, 0.1f), eye);
+        return model;
+    }
+
+    public static Material MakeMat(string path, Color color, float emission)
+    {
+        var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (material == null)
+        {
+            material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            AssetDatabase.CreateAsset(material, path);
+        }
+        material.SetColor("_BaseColor", color);
+        if (emission > 0f)
+        {
+            material.EnableKeyword("_EMISSION");
+            material.SetColor("_EmissionColor", color * emission);
+        }
+        EditorUtility.SetDirty(material);
+        return material;
+    }
+
+    public static GameObject Part(PrimitiveType type, Transform parent, Vector3 position, Vector3 euler, Vector3 scale, Material material)
+    {
+        GameObject go = GameObject.CreatePrimitive(type);
+        Object.DestroyImmediate(go.GetComponent<Collider>());
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = position;
+        go.transform.localEulerAngles = euler;
+        go.transform.localScale = scale;
+        go.GetComponent<Renderer>().sharedMaterial = material;
+        return go;
     }
 }
