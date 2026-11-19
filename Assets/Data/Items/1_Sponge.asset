@@ -21,3 +21,5 @@ MonoBehaviour:
   strengthMultiplier: 1
   radiusMultiplier: 1
   model: {fileID: 7603083722525718797, guid: 6900bd6e39dca434da8e90a73b57be1b, type: 3}
+  scrubLoop: {fileID: 0}
+  hapticInterval: 0.11

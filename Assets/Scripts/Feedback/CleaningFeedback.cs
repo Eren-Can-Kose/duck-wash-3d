@@ -1,5 +1,6 @@
 using DuckWash.Cleaning;
 using DuckWash.Gameplay;
+using DuckWash.Items;
 using UnityEngine;
 
 namespace DuckWash.Feedback
@@ -27,21 +28,41 @@ namespace DuckWash.Feedback
         [SerializeField] float volumeFadeSpeed = 5f;
 
         [Header("Haptics")]
-        [SerializeField] float hapticInterval = 0.09f;
+        [SerializeField, Tooltip("Used when no tool is held.")] float hapticInterval = 0.09f;
+
+        [Header("Tools")]
+        [SerializeField, Tooltip("The held tool picks the scrub loop and haptic rhythm.")] ItemManager items;
 
         float foamBudget;
         float nextHapticTime;
+        AudioClip defaultLoop;
+
+        void Awake() => defaultLoop = scrubLoop.clip;
 
         void OnEnable()
         {
             station.DuckCleaned += OnDuckCleaned;
             station.DuckArrived += OnDuckArrived;
+            items.Changed += ApplyTool;
+            ApplyTool();
         }
 
         void OnDisable()
         {
             station.DuckCleaned -= OnDuckCleaned;
             station.DuckArrived -= OnDuckArrived;
+            items.Changed -= ApplyTool;
+        }
+
+        float HapticInterval => items.EquippedTool != null ? items.EquippedTool.HapticInterval : hapticInterval;
+
+        /// <summary>Swaps the scrub loop for the held tool's own sound (or the default one).</summary>
+        void ApplyTool()
+        {
+            AudioClip clip = items.EquippedTool != null && items.EquippedTool.ScrubLoop != null ? items.EquippedTool.ScrubLoop : defaultLoop;
+            if (scrubLoop.clip == clip) return;
+            scrubLoop.clip = clip;
+            if (clip != null) scrubLoop.Play();
         }
 
         void OnDuckArrived(DuckType type)
@@ -74,7 +95,7 @@ namespace DuckWash.Feedback
             if (active && Time.unscaledTime >= nextHapticTime)
             {
                 Haptics.Light();
-                nextHapticTime = Time.unscaledTime + hapticInterval;
+                nextHapticTime = Time.unscaledTime + HapticInterval;
             }
         }
 

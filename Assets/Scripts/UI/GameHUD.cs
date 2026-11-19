@@ -34,7 +34,12 @@ namespace DuckWash.UI
         [SerializeField] TMP_Text rareBannerText;
         [SerializeField] float bannerDuration = 2.2f;
 
+        [Header("Progress pulse")]
+        [SerializeField, Tooltip("Scaled briefly at each 25 % step.")] RectTransform progressCard;
+        [SerializeField] float pulseDuration = 0.3f;
+
         float coinPunchTime = -1f;
+        float pulseTime = -1f;
         int shownReward = -1;
         DuckType shownType;
         Coroutine bannerRoutine;
@@ -123,6 +128,14 @@ namespace DuckWash.UI
 
             if (station.CurrentReward != shownReward) SetCoinText(wallet.Coins);
 
+            if (pulseTime >= 0f && progressCard != null)
+            {
+                pulseTime += Time.deltaTime;
+                float t = Mathf.Clamp01(pulseTime / pulseDuration);
+                progressCard.localScale = Vector3.one * (1f + Mathf.Sin(t * Mathf.PI) * 0.06f);
+                if (t >= 1f) pulseTime = -1f;
+            }
+
             if (coinPunchTime >= 0f)
             {
                 coinPunchTime += Time.deltaTime;
@@ -131,6 +144,9 @@ namespace DuckWash.UI
                 if (t >= 1f) coinPunchTime = -1f;
             }
         }
+
+        /// <summary>Briefly enlarges the progress card (25/50/75 % steps).</summary>
+        public void PulseProgress() => pulseTime = 0f;
 
         void OnCoinsChanged(int coins)
         {

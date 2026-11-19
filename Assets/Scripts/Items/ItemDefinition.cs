@@ -26,6 +26,10 @@ namespace DuckWash.Items
         [SerializeField, Tooltip("Tools: held at the brush point while scrubbing. Facilities: placed in the scene once owned.")]
         GameObject model;
 
+        [Header("Feel (tools)")]
+        [SerializeField, Tooltip("Optional loop played while scrubbing with this tool; empty = the default scrub sound.")] AudioClip scrubLoop;
+        [SerializeField, Min(0.02f), Tooltip("Seconds between light haptic taps while scrubbing.")] float hapticInterval = 0.09f;
+
         public string Id => id;
         public string Title => title;
         public string Description => description;
@@ -35,5 +39,7 @@ namespace DuckWash.Items
         public float StrengthMultiplier => strengthMultiplier;
         public float RadiusMultiplier => radiusMultiplier;
         public GameObject Model => model;
+        public AudioClip ScrubLoop => scrubLoop;
+        public float HapticInterval => hapticInterval;
     }
 }

@@ -13,7 +13,7 @@ using UnityEngine.UI;
 /// Each section it owns is destroyed and recreated, so running it again gives the same hierarchy.
 /// Sibling order: HUD widgets, coin popup template, shop modal, start screen, how-to modal (opened from the start screen).
 /// </summary>
-public static class HudBuilder
+public static partial class HudBuilder
 {
     const string IconDir = "Assets/UI/Icons/";
     const string SpriteDir = "Assets/UI/Sprites/";
@@ -65,6 +65,7 @@ public static class HudBuilder
         BuildShop(hud, shopButton);
         Button howToButton = BuildStart(hud, hud.transform.Find("TopBar/HomeButton").GetComponent<Button>());
         BuildHowTo(hud, howToButton);
+        BuildRetention(hud);
         EditorSceneManager.MarkSceneDirty(hud.scene);
         Debug.Log("HudBuilder: UI built.");
     }
