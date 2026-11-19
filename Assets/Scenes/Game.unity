@@ -1375,6 +1375,7 @@ MonoBehaviour:
   wallet: {fileID: 91520124}
   upgrades: {fileID: 537355982}
   items: {fileID: 537355984}
+  station: {fileID: 91520125}
 --- !u!114 &537355982
 MonoBehaviour:
   m_ObjectHideFlags: 0

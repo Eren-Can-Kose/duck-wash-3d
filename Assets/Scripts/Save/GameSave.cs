@@ -1,4 +1,6 @@
+using DuckWash.Cleaning;
 using DuckWash.Economy;
+using DuckWash.Gameplay;
 using DuckWash.Items;
 using DuckWash.Upgrades;
 using UnityEngine;
@@ -15,13 +17,17 @@ namespace DuckWash.Save
         const string UpgradeKeyPrefix = "upgrade.";
         const string ItemKeyPrefix = "item.";
         const string EquippedToolKey = "equipped_tool";
+        const string DucksCleanedKey = "ducks_cleaned";
 
         [SerializeField] Wallet wallet;
         [SerializeField] UpgradeManager upgrades;
         [SerializeField] ItemManager items;
+        [SerializeField] WashStation station;
 
         void Awake()
         {
+            station.LoadDucksCleaned(PlayerPrefs.GetInt(DucksCleanedKey, 0));
+            station.DuckCleaned += SaveDucksCleaned;
             wallet.Load(PlayerPrefs.GetInt(CoinsKey, 0));
             foreach (UpgradeDefinition upgrade in upgrades.Definitions)
                 upgrades.SetLevel(upgrade, PlayerPrefs.GetInt(UpgradeKeyPrefix + upgrade.Id, 0));
@@ -34,6 +40,7 @@ namespace DuckWash.Save
 
         void OnDestroy()
         {
+            if (station != null) station.DuckCleaned -= SaveDucksCleaned;
             wallet.Changed -= SaveCoins;
             upgrades.Changed -= SaveUpgrades;
             items.Changed -= SaveItems;
@@ -48,6 +55,8 @@ namespace DuckWash.Save
         {
             PlayerPrefs.Save();
         }
+
+        void SaveDucksCleaned(CleanableSurface duck, int coins) => PlayerPrefs.SetInt(DucksCleanedKey, station.DucksCleaned);
 
         void SaveCoins(int coins) => PlayerPrefs.SetInt(CoinsKey, coins);
 
@@ -73,6 +82,7 @@ namespace DuckWash.Save
             foreach (ItemDefinition item in items.Items)
                 PlayerPrefs.DeleteKey(ItemKeyPrefix + item.Id);
             PlayerPrefs.DeleteKey(EquippedToolKey);
+            PlayerPrefs.DeleteKey(DucksCleanedKey);
             PlayerPrefs.Save();
             Debug.Log("Duck Wash save deleted. Restart Play mode to start fresh.");
         }

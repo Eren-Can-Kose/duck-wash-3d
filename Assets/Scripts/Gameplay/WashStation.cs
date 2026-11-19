@@ -41,6 +41,12 @@ namespace DuckWash.Gameplay
         public CleanableSurface CurrentDuck { get; private set; }
         public int DucksCleaned { get; private set; }
 
+        /// <summary>Restores the persisted count (negatives clamp to 0).</summary>
+        public void LoadDucksCleaned(int count)
+        {
+            DucksCleaned = Mathf.Max(0, count);
+        }
+
         /// <summary>Raised the moment a duck is finished, with the coins it paid.</summary>
         public event System.Action<CleanableSurface, int> DuckCleaned;
 
