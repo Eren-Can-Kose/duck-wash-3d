@@ -15,10 +15,21 @@ MonoBehaviour:
   id: gold
   title: "Kral Alt\u0131n \xD6rdek"
   rewardMultiplier: 12
+  rarity: 3
   cleanColor: {r: 1, g: 0.68, b: 0.12, a: 1}
   recolor: 1
   cleanSpecular: 2
   cleanGloss: 24
+  customDirt: 0
+  dirtColor: {r: 0.36, g: 0.25, b: 0.13, a: 1}
+  dirtColorDark: {r: 0.16, g: 0.11, b: 0.05, a: 1}
+  scrubResistance: 1
+  scale: 1
+  parTime: 12
   baseChance: 0.01
   chancePerLevel: 0.005
+  isBoss: 0
+  secret: 0
+  hint: 
+  incomePerMinute: 30
   accessory: {fileID: 9020954606641449592, guid: 7bfae7c2021cb09449ec3357a911b56f, type: 3}

@@ -28,6 +28,9 @@ namespace DuckWash.Cleaning
         public float Progress => validCount == 0 ? 0f : (float)cleanedCount / validCount;
         public bool IsComplete { get; private set; }
 
+        /// <summary>Multiplies every scrub's amount (below 1 = harder to clean, e.g. the boss).</summary>
+        public float Resistance { get; set; } = 1f;
+
         Texture2D maskTexture;
         byte[] maskPixels;
 
@@ -88,6 +91,7 @@ namespace DuckWash.Cleaning
         /// </summary>
         public void Scrub(Vector3 worldFrom, Vector3 worldTo, Vector3 worldNormal, float worldRadius, float amount)
         {
+            amount *= Resistance;
             if (!enabled || IsComplete || amount <= 0f) return;
 
             Vector3 a = transform.InverseTransformPoint(worldFrom);

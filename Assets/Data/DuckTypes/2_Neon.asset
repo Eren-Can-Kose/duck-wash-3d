@@ -15,10 +15,21 @@ MonoBehaviour:
   id: neon
   title: "Siber Neon \xD6rdek"
   rewardMultiplier: 5
+  rarity: 2
   cleanColor: {r: 1, g: 0.35, b: 0.95, a: 1}
   recolor: 1
   cleanSpecular: 1.4
   cleanGloss: 120
+  customDirt: 0
+  dirtColor: {r: 0.36, g: 0.25, b: 0.13, a: 1}
+  dirtColorDark: {r: 0.16, g: 0.11, b: 0.05, a: 1}
+  scrubResistance: 1
+  scale: 1
+  parTime: 12
   baseChance: 0.03
   chancePerLevel: 0.01
+  isBoss: 0
+  secret: 0
+  hint: 
+  incomePerMinute: 10
   accessory: {fileID: 4342947927484105547, guid: 7b768468cd07bcc4e8dc01cbe91d1784, type: 3}

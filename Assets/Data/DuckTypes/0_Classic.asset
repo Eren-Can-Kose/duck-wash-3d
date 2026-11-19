@@ -15,10 +15,21 @@ MonoBehaviour:
   id: classic
   title: "Klasik Sar\u0131 \xD6rdek"
   rewardMultiplier: 1
+  rarity: 0
   cleanColor: {r: 1, g: 1, b: 1, a: 1}
   recolor: 0
   cleanSpecular: 0.9
   cleanGloss: 80
+  customDirt: 0
+  dirtColor: {r: 0.36, g: 0.25, b: 0.13, a: 1}
+  dirtColorDark: {r: 0.16, g: 0.11, b: 0.05, a: 1}
+  scrubResistance: 1
+  scale: 1
+  parTime: 12
   baseChance: 0
   chancePerLevel: 0
+  isBoss: 0
+  secret: 0
+  hint: 
+  incomePerMinute: 1
   accessory: {fileID: 0}

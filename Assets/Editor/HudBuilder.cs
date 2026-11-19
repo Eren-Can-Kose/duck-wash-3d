@@ -247,6 +247,7 @@ public static partial class HudBuilder
         // Wire GameHUD
         hudSo.FindProperty("rareBanner").objectReferenceValue = bannerGroup;
         hudSo.FindProperty("rareBannerText").objectReferenceValue = bannerText;
+        hudSo.FindProperty("rareBannerTitle").objectReferenceValue = bannerTitle;
         hudSo.FindProperty("coinText").objectReferenceValue = coins;
         hudSo.FindProperty("progressPercentText").objectReferenceValue = percent;
         hudSo.FindProperty("duckStageText").objectReferenceValue = stage;

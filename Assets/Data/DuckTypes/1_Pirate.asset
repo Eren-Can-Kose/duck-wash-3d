@@ -15,10 +15,21 @@ MonoBehaviour:
   id: pirate
   title: "Korsan \xD6rdek"
   rewardMultiplier: 2.5
+  rarity: 1
   cleanColor: {r: 0.25, g: 0.6, b: 1, a: 1}
   recolor: 1
   cleanSpecular: 0.9
   cleanGloss: 80
+  customDirt: 0
+  dirtColor: {r: 0.36, g: 0.25, b: 0.13, a: 1}
+  dirtColorDark: {r: 0.16, g: 0.11, b: 0.05, a: 1}
+  scrubResistance: 1
+  scale: 1
+  parTime: 12
   baseChance: 0.08
   chancePerLevel: 0.02
+  isBoss: 0
+  secret: 0
+  hint: 
+  incomePerMinute: 4
   accessory: {fileID: 4983050821914922155, guid: 893a1b56356b7584eb9a8841a4ca6235, type: 3}

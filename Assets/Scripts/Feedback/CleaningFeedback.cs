@@ -67,7 +67,7 @@ namespace DuckWash.Feedback
 
         void OnDuckArrived(DuckType type)
         {
-            if (!type.IsRare) return;
+            if (!type.IsRare && !type.IsBoss) return;
             sparkle.transform.position = station.CurrentDuck.transform.position;
             sparkle.Play();
         }

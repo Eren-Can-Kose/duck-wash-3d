@@ -32,6 +32,7 @@ namespace DuckWash.UI
         [Header("Rare duck banner")]
         [SerializeField, Tooltip("Non-interactive group shown briefly when a rare duck arrives.")] CanvasGroup rareBanner;
         [SerializeField] TMP_Text rareBannerText;
+        [SerializeField] TMP_Text rareBannerTitle;
         [SerializeField] float bannerDuration = 2.2f;
 
         [Header("Progress pulse")]
@@ -60,6 +61,7 @@ namespace DuckWash.UI
             wallet.Changed += OnCoinsChanged;
             station.DuckCleaned += OnDuckCleaned;
             station.DuckArrived += OnDuckArrived;
+            station.PerfectWash += OnPerfectWash;
             SetCoinText(wallet.Coins);
         }
 
@@ -68,19 +70,31 @@ namespace DuckWash.UI
             wallet.Changed -= OnCoinsChanged;
             station.DuckCleaned -= OnDuckCleaned;
             station.DuckArrived -= OnDuckArrived;
+            station.PerfectWash -= OnPerfectWash;
         }
 
         void OnDuckArrived(DuckType type)
         {
-            if (!type.IsRare) return;
-            if (bannerRoutine != null) StopCoroutine(bannerRoutine);
-            bannerRoutine = StartCoroutine(PlayRareBanner(type));
+            string multiplier = $"<color=#B45309>×{type.RewardMultiplier:0.#}</color>";
+            if (type.IsBoss) ShowBanner("BOSS GELDİ!", $"{type.Title} {multiplier}");
+            else if (type.IsSecret) ShowBanner("GİZLİ ÖRDEK!", $"{type.Title} {multiplier}");
+            else if (type.IsRare) ShowBanner("NADİR ÖRDEK!", $"{type.Title} {multiplier}");
         }
 
-        /// <summary>"✨ NADİR ÖRDEK! ✨" card: pops in, holds, fades out. Never blocks touches.</summary>
-        IEnumerator PlayRareBanner(DuckType type)
+        void OnPerfectWash(int bonus) => ShowBanner("KUSURSUZ!", $"Hızlı yıkama bonusu <color=#B45309>+{bonus:N0}</color>");
+
+        /// <summary>Shows the banner card (title + line) briefly; a newer banner replaces an older one.</summary>
+        public void ShowBanner(string title, string text)
         {
-            rareBannerText.text = $"{type.Title} <color=#B45309>×{type.RewardMultiplier:0.#}</color>";
+            if (bannerRoutine != null) StopCoroutine(bannerRoutine);
+            bannerRoutine = StartCoroutine(PlayBanner(title, text));
+        }
+
+        /// <summary>Banner card: pops in, holds, fades out. Never blocks touches.</summary>
+        IEnumerator PlayBanner(string title, string text)
+        {
+            if (rareBannerTitle != null) rareBannerTitle.text = title;
+            rareBannerText.text = text;
             rareBanner.gameObject.SetActive(true);
             var rect = (RectTransform)rareBanner.transform;
             for (float time = 0f; time < bannerDuration; time += Time.deltaTime)
@@ -110,7 +124,10 @@ namespace DuckWash.UI
             if (station.DucksCleaned != shownDucks)
             {
                 shownDucks = station.DucksCleaned;
-                duckStageText.text = $"Ördek #{station.DucksCleaned + 1}";
+                int untilBoss = station.DucksUntilBoss;
+                duckStageText.text = untilBoss == 0
+                    ? $"Ördek #{station.CurrentIndex} • <color=#E11D48>BOSS</color>"
+                    : $"Ördek #{station.CurrentIndex} • Boss'a {untilBoss}";
             }
 
             if (controlsHint.activeSelf && station.DucksCleaned > 0) controlsHint.SetActive(false);

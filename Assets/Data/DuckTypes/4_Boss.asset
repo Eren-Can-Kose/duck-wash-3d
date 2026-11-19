@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1005fa2846c0ef4592c4c1cb5263b8c, type: 3}
+  m_Name: 4_Boss
+  m_EditorClassIdentifier: Assembly-CSharp::DuckWash.Gameplay.DuckType
+  id: boss
+  title: "Dev \xC7amur \xD6rdek"
+  rewardMultiplier: 10
+  rarity: 2
+  cleanColor: {r: 1, g: 1, b: 1, a: 1}
+  recolor: 0
+  cleanSpecular: 0.9
+  cleanGloss: 80
+  customDirt: 1
+  dirtColor: {r: 0.13, g: 0.11, b: 0.1, a: 1}
+  dirtColorDark: {r: 0.04, g: 0.035, b: 0.03, a: 1}
+  scrubResistance: 0.4
+  scale: 1.6
+  parTime: 40
+  baseChance: 0
+  chancePerLevel: 0
+  isBoss: 1
+  secret: 0
+  hint: 
+  incomePerMinute: 20
+  accessory: {fileID: 0}
