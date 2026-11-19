@@ -16,16 +16,22 @@ Her yeni ses gerektiren özellik eklendiğinde bu liste güncellenir.
 | 5 | Sünger sesi (loop) | Sünger ile sürterken | Döngü | `Assets/Data/Items/1_Sponge` → **Scrub Loop** |
 | 6 | Basınçlı su püskürtme (loop) | Basınçlı Yıkama Tabancası ile sürterken | Döngü | `Assets/Data/Items/2_PressureWasher` → **Scrub Loop** |
 | 7 | Elektrikli vızıltı (loop) | Sonic Fırça ile sürterken | Döngü | `Assets/Data/Items/3_SonicBrush` → **Scrub Loop** |
+| 8 | Boss geliş | Boss ördek küvete inince | Tek seferlik, ~1–2 sn, davul/gong | `WashStation` → **Boss Clip** |
+| 9 | Diş fırçası sesi (loop) | Diş Fırçası ile sürterken | Döngü | `Assets/Data/Items/0_Toothbrush` → **Scrub Loop** |
 
 ## İleride gerekecek olanlar (henüz kodda yeri yok)
 
 | # | Ses | Ne zaman çalar |
 |---|-----|----------------|
-| 3 | Su sıçraması | Ördek küvete düşünce |
-| 4 | Altın kazanma | "+altın" yazısı çıkınca |
-| 5 | Satın alma (kasa sesi) | Markette yükseltme veya eşya alınınca |
-| 6 | Düğme dokunuşu ("pop") | Tüm butonlar: OYNA, ana menü, ses, Nasıl Oynanır, Dükkan açma/kapama, sekmeler, kuşanma |
-| 7 | Boss geliş | Boss ördek gelirken (Aşama 5) |
-| 8 | Nadir ördek bulma | Altın/Neon ördek çıkınca (Aşama 5) |
-| 9 | Arka plan müziği | Oyun boyunca, sakin, döngü |
-| 12 | Kazan kaynama / buhar | Sıcak Su Kazanı alınınca (tek seferlik) ve hafif ortam sesi |
+| 10 | Su sıçraması | Ördek küvete düşünce |
+| 11 | Altın kazanma | "+altın" yazısı çıkınca |
+| 12 | Satın alma (kasa sesi) | Markette yükseltme veya eşya alınınca |
+| 13 | Düğme dokunuşu ("pop") | Tüm butonlar: OYNA, ana menü, ses, Nasıl Oynanır, Dükkan açma/kapama, sekmeler, kuşanma |
+| 14 | Nadir ördek bulma | Altın/Neon ördek çıkınca |
+| 15 | Arka plan müziği | Oyun boyunca, sakin, döngü |
+| 16 | Kazan kaynama / buhar | Sıcak Su Kazanı alınınca (tek seferlik) ve hafif ortam sesi |
+| 17 | Köpürt! | Köpürt! butonuna basınca (köpük patlaması) |
+| 18 | Sipariş tamam | Sipariş bitince (kısa fanfar) |
+| 19 | Günlük ödül | Takvim ödülü alınınca |
+| 20 | Robot vızıltısı (loop) | Mini Robot çalışırken, çok hafif |
+| 21 | Kusursuz yıkama | "KUSURSUZ!" yazısı çıkınca |
