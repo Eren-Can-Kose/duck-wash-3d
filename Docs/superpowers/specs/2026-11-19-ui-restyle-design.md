@@ -115,8 +115,9 @@ The user asked to go with the recommendation: **A**.
 
 ## Downloads this needs (user approval required)
 
-- Fredoka static fonts `Fredoka-SemiBold.ttf` and `Fredoka-Bold.ttf` (~80 KB each) plus `OFL.txt` from
-  `github.com/google/fonts` (`ofl/fredoka`, OFL).
+- Fredoka static fonts `Fredoka-SemiBold.ttf` and `Fredoka-Bold.ttf` (~47 KB each) from the designer's upstream
+  repo `github.com/hafontia-zz/Fredoka-One` (branch `gh-pages`, `fonts/ttf/`; google/fonts only ships the
+  variable file) plus `OFL.txt` from `github.com/google/fonts` `ofl/fredoka` (OFL). *Approved 2026-11-19.*
 - Noto Emoji PNGs (~20 files, 128 px, ~10 KB each) from `github.com/googlefonts/noto-emoji` (Apache 2.0).
 
 ## Verification
