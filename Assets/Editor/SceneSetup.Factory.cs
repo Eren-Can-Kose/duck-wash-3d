@@ -12,7 +12,7 @@ using UnityEngine;
 
 /// <summary>
 /// The bathroom factory: removes the old locations, robot and belt, creates the machine and auto-feed data,
-/// builds the room (placeholder shapes until the Blender models replace them), the glass, both machines,
+/// builds the room and machines from the Blender models (Assets/Models/Factory), the glass, both machines,
 /// the camera poses and hotspots, and wires every factory component.
 /// World layout (top view): hand-wash tub at the origin, glass behind its far end (+z), collector top-left, washer top-right.
 /// </summary>
@@ -33,7 +33,6 @@ public static partial class SceneSetup
         int hotspotLayer = EnsureLayer("Hotspot");
         EnsureFolder("Assets/Data", "Machines");
         EnsureFolder("Assets/Models", "Factory");
-        EnsureFolder("Assets/Models/Factory", "Placeholder");
 
         var wallet = Object.FindAnyObjectByType<Wallet>();
         var items = Object.FindAnyObjectByType<ItemManager>();
@@ -66,18 +65,18 @@ public static partial class SceneSetup
         BuildGlass(glassRoot, glassLayer, out Collider glassCollider, out Transform glassOrigin, out Transform glassInlet);
         Transform collectorRoot = ChildOf(factory.transform, "Collector");
         collectorRoot.position = CollectorPosition;
-        BuildCollectorPlaceholder(collectorRoot);
+        BuildCollector(collectorRoot, out Transform[] glassPath, out Transform[] washerPath);
         Transform washerRoot = ChildOf(factory.transform, "Washer");
         washerRoot.position = WasherPosition;
-        BuildWasherPlaceholder(washerRoot, out Transform queueOrigin, out Transform queueInlet, out Transform popupPoint);
+        BuildWasher(washerRoot, out Transform queueOrigin, out Transform queueInlet, out Transform popupPoint);
 
         Transform poses = ChildOf(factory.transform, "Poses");
         Transform[] poseArray =
         {
             Pose(poses, "Overview", new Vector3(0f, 15.2f, -3.4f), new Vector3(0f, FloorY, 4.1f)),
             Pose(poses, "Hand", new Vector3(0f, 1.55f, -3.1f), Quaternion.Euler(27.55f, 0f, 0f)),
-            Pose(poses, "Collector", CollectorPosition + new Vector3(0f, 3.6f, -7.6f), Quaternion.Euler(27f, 0f, 0f)),
-            Pose(poses, "Washer", WasherPosition + new Vector3(0f, 3.6f, -7.6f), Quaternion.Euler(27f, 0f, 0f)),
+            Pose(poses, "Collector", CollectorPosition + new Vector3(0f, 5.6f, -10.5f), Quaternion.Euler(32.5f, 0f, 0f)),
+            Pose(poses, "Washer", WasherPosition + new Vector3(0f, 6.6f, -11.5f), Quaternion.Euler(40.8f, 0f, 0f)),
         };
 
         Transform hotspotRoot = ChildOf(factory.transform, "Hotspots");
@@ -124,6 +123,15 @@ public static partial class SceneSetup
         Set(collector, "glass", glass);
         Set(collector, "washer", washer);
         Set(collector, "upgrades", machines);
+        var pipes = Ensure<PipeFlow>(collectorRoot.gameObject);
+        Set(pipes, "collector", collector);
+        Set(pipes, "duckPrefab", duckPrefab);
+        var pso = new SerializedObject(pipes);
+        SetArray(pso.FindProperty("glassPath"), glassPath);
+        SetArray(pso.FindProperty("washerPath"), washerPath);
+        pso.ApplyModifiedPropertiesWithoutUndo();
+        WireAnimator(collectorRoot.gameObject, collector, null);
+        WireAnimator(washerRoot.gameObject, null, washer);
         Set(washer, "station", station);
         Set(washer, "upgrades", machines);
         Set(washer, "wallet", wallet);
@@ -366,67 +374,72 @@ public static partial class SceneSetup
         for (int i = 0; i < values.Length; i++) property.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
     }
 
-    static Material FactoryMat(string name, Color color, float smoothness = 0.35f)
+    // ───────────── models (Blender .glb behind prefabs) ─────────────
+
+    /// <summary>The prefab of a factory model, made from its .glb on first use (a prefab variant of the import).</summary>
+    static GameObject FactoryPrefab(string name)
     {
-        Material material = MakeMat(FactoryModelDir + "Placeholder/" + name + ".mat", color, 0f);
-        material.SetFloat("_Smoothness", smoothness);
-        return material;
+        string path = FactoryModelDir + name + ".prefab";
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        if (prefab != null) return prefab;
+        var instance = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(FactoryModelDir + name + ".glb"));
+        prefab = PrefabUtility.SaveAsPrefabAsset(instance, path);
+        Object.DestroyImmediate(instance);
+        return prefab;
     }
 
-    static Material GlassMat()
+    /// <summary>Replaces <paramref name="parent"/>'s "Model" child with a fresh instance of the factory model.</summary>
+    static Transform PlaceModel(Transform parent, string name)
     {
-        Material material = FactoryMat("GlassAqua", new Color(0.5f, 0.77f, 0.85f, 0.28f), 0.9f);
-        material.SetFloat("_Surface", 1f);
-        material.SetFloat("_Blend", 0f);
-        material.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
-        material.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-        material.SetFloat("_ZWrite", 0f);
-        material.SetOverrideTag("RenderType", "Transparent");
-        material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-        material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
-        return material;
+        Transform model = FreshChild(parent, "Model");
+        var instance = (GameObject)PrefabUtility.InstantiatePrefab(FactoryPrefab(name), model);
+        instance.transform.localPosition = Vector3.zero;
+        instance.transform.localRotation = Quaternion.identity;
+        return instance.transform;
     }
 
-    // ───────────── placeholder geometry (replaced by the Blender models in Round 2) ─────────────
+    static Transform FindDeep(Transform root, string name)
+    {
+        foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+            if (t.name == name) return t;
+        return null;
+    }
 
-    static readonly Color TileWhite = new Color(0.98f, 0.96f, 0.97f);
-    static readonly Color BlushPink = new Color(0.97f, 0.8f, 0.86f);
-    static readonly Color Pink = new Color(0.88f, 0.27f, 0.48f);
-
+    /// <summary>The bathroom model: room, hand-wash tub, glass storage and decor. The old tub model is hidden and the tub
+    /// colour cosmetic is pointed at the new tub; the water is fitted to the new tub's inside.</summary>
     static void BuildRoom(Transform factory)
     {
-        Transform room = FreshChild(factory, "Room");
-        Material white = FactoryMat("TileWhite", TileWhite);
-        Material blush = FactoryMat("TileBlush", BlushPink);
-        Material pink = FactoryMat("Pink", Pink);
-        // Floor: white with a blush checker band, 10 × 15 m.
-        Part(PrimitiveType.Cube, room, new Vector3(0f, FloorY - 0.05f, 3f), Vector3.zero, new Vector3(10f, 0.1f, 15f), white);
-        for (int x = -4; x <= 4; x += 2)
-            for (int z = -4; z <= 10; z += 2)
-                Part(PrimitiveType.Cube, room, new Vector3(x + ((z / 2) % 2 == 0 ? 0.5f : -0.5f), FloorY - 0.04f, z + 0.5f), Vector3.zero, new Vector3(1f, 0.1f, 1f), blush);
-        // Walls: blush back wall, white side walls with a pink band.
-        Part(PrimitiveType.Cube, room, new Vector3(0f, FloorY + 2f, 10.5f), Vector3.zero, new Vector3(10f, 4f, 0.2f), blush);
-        foreach (float side in new[] { -5.1f, 5.1f })
+        Transform old = factory.Find("Room");
+        if (old != null) Object.DestroyImmediate(old.gameObject);
+        Transform bathroom = PlaceModel(factory, "Bathroom");
+        factory.Find("Model").name = "Room";
+
+        GameObject oldTub = GameObject.Find("Bathtub");
+        if (oldTub != null)
+            foreach (Transform child in oldTub.transform) child.gameObject.SetActive(false);
+
+        Transform tub = FindDeep(bathroom, "HandTub"), tubFloor = FindDeep(bathroom, "TubFloor");
+        var cosmetics = Object.FindAnyObjectByType<DuckWash.Cosmetics.CosmeticManager>();
+        if (tub != null && tubFloor != null && cosmetics != null)
         {
-            Part(PrimitiveType.Cube, room, new Vector3(side, FloorY + 2f, 3f), Vector3.zero, new Vector3(0.2f, 4f, 15f), white);
-            Part(PrimitiveType.Cube, room, new Vector3(side * 0.99f, FloorY + 0.6f, 3f), Vector3.zero, new Vector3(0.05f, 0.2f, 15f), pink);
+            var so = new SerializedObject(cosmetics);
+            SetArray(so.FindProperty("tubRenderers"), new Object[] { tub.GetComponent<Renderer>(), tubFloor.GetComponent<Renderer>() });
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
-        // Steps in front of the tub.
-        Part(PrimitiveType.Cube, room, new Vector3(0f, FloorY + 0.15f, -2.35f), Vector3.zero, new Vector3(1.6f, 0.3f, 0.5f), white);
-        Part(PrimitiveType.Cube, room, new Vector3(0f, FloorY + 0.45f, -2.05f), Vector3.zero, new Vector3(1.6f, 0.3f, 0.3f), white);
+
+        GameObject water = GameObject.Find("Water");
+        if (water != null)
+        {
+            water.transform.position = new Vector3(0f, -0.36f, 0.48f);
+            water.transform.localScale = new Vector3(1.66f, 4.45f, 1f);
+        }
     }
 
+    /// <summary>The glass collider, slot origin and inlet (the glass itself is part of the bathroom model).</summary>
     static void BuildGlass(Transform root, int glassLayer, out Collider collider, out Transform origin, out Transform inlet)
     {
-        Transform model = FreshChild(root, "Model");
-        Material white = FactoryMat("TileWhite", TileWhite);
-        Material pink = FactoryMat("Pink", Pink);
-        // Shelf the ducks wait on, and the glass in a pink frame.
-        Part(PrimitiveType.Cube, model, new Vector3(0f, -0.95f, 3.85f), Vector3.zero, new Vector3(2.3f, 1.4f, 1.6f), white);
-        Part(PrimitiveType.Cube, model, new Vector3(0f, 0.25f, 3.05f), Vector3.zero, new Vector3(2.2f, 1f, 0.03f), GlassMat());
-        Part(PrimitiveType.Cube, model, new Vector3(0f, 0.78f, 3.05f), Vector3.zero, new Vector3(2.3f, 0.07f, 0.08f), pink);
-        foreach (float x in new[] { -1.12f, 1.12f })
-            Part(PrimitiveType.Cube, model, new Vector3(x, 0.25f, 3.05f), Vector3.zero, new Vector3(0.07f, 1.06f, 0.08f), pink);
+        Transform oldModel = root.Find("Model");
+        if (oldModel != null) Object.DestroyImmediate(oldModel.gameObject);
 
         Transform hit = ChildOf(root, "GlassCollider");
         hit.gameObject.layer = glassLayer;
@@ -441,34 +454,47 @@ public static partial class SceneSetup
         inlet.position = new Vector3(-1.3f, 0.7f, 4.6f);
     }
 
-    static void BuildCollectorPlaceholder(Transform root)
+    /// <summary>The collector model and its pipe paths (points along the glass tubes, in collector space).</summary>
+    static void BuildCollector(Transform root, out Transform[] glassPath, out Transform[] washerPath)
     {
-        Transform model = FreshChild(root, "Model");
-        Material white = FactoryMat("TileWhite", TileWhite);
-        Material pink = FactoryMat("Pink", Pink);
-        Material blush = FactoryMat("TileBlush", BlushPink);
-        Part(PrimitiveType.Cube, model, new Vector3(0f, 1.1f, 0f), Vector3.zero, new Vector3(2.2f, 2.2f, 1.8f), white);
-        Part(PrimitiveType.Cylinder, model, new Vector3(0f, 2.55f, 0f), Vector3.zero, new Vector3(1.6f, 0.35f, 1.6f), pink);
-        Part(PrimitiveType.Cube, model, new Vector3(0f, 1.1f, -0.92f), Vector3.zero, new Vector3(1.4f, 0.8f, 0.05f), blush);
-        // Pipes toward the glass (front-right) and the washer queue (right).
-        Part(PrimitiveType.Cylinder, model, new Vector3(0.95f, 2.3f, -1.4f), new Vector3(90f, 0f, -35f), new Vector3(0.22f, 1.2f, 0.22f), pink);
-        Part(PrimitiveType.Cylinder, model, new Vector3(2.6f, 0.9f, -1.0f), new Vector3(0f, 0f, 90f), new Vector3(0.22f, 1.5f, 0.22f), pink);
+        PlaceModel(root, "Collector");
+        glassPath = PathPoints(root, "GlassPath", new Vector3(0f, 2.6f, 0f), new Vector3(0.6f, 2.2f, -0.65f), new Vector3(0.95f, 2.75f, -1.4f),
+            new Vector3(1.25f, 2.6f, -2.3f), new Vector3(1.3f, 2.35f, -2.9f));
+        washerPath = PathPoints(root, "WasherPath", new Vector3(0.3f, 0.85f, -0.1f), new Vector3(1.0f, 0.85f, -0.35f), new Vector3(2.2f, 1.05f, -0.55f),
+            new Vector3(3.0f, 1.0f, -0.85f), new Vector3(3.6f, 0.9f, -1.0f));
     }
 
-    static void BuildWasherPlaceholder(Transform root, out Transform queueOrigin, out Transform queueInlet, out Transform popupPoint)
+    static Transform[] PathPoints(Transform root, string name, params Vector3[] local)
     {
-        Transform model = FreshChild(root, "Model");
-        Material white = FactoryMat("TileWhite", TileWhite);
-        Material pink = FactoryMat("Pink", Pink);
-        Part(PrimitiveType.Cube, model, new Vector3(0f, 1.2f, 0f), Vector3.zero, new Vector3(2.3f, 2.4f, 1.8f), white);
-        Part(PrimitiveType.Cylinder, model, new Vector3(0f, 1.3f, -0.92f), new Vector3(90f, 0f, 0f), new Vector3(1.3f, 0.04f, 1.3f), pink);
-        Part(PrimitiveType.Cylinder, model, new Vector3(0f, 1.3f, -0.96f), new Vector3(90f, 0f, 0f), new Vector3(1.05f, 0.02f, 1.05f), GlassMat());
+        Transform path = FreshChild(root, name);
+        var points = new Transform[local.Length];
+        for (int i = 0; i < local.Length; i++)
+        {
+            points[i] = new GameObject("P" + i).transform;
+            points[i].SetParent(path, false);
+            points[i].localPosition = local[i];
+        }
+        return points;
+    }
 
+    static void BuildWasher(Transform root, out Transform queueOrigin, out Transform queueInlet, out Transform popupPoint)
+    {
+        PlaceModel(root, "Washer");
         queueOrigin = ChildOf(root, "QueueOrigin");
         queueOrigin.SetPositionAndRotation(root.position + new Vector3(1.05f, 0.2f, -1.4f), Quaternion.Euler(0f, 180f, 0f));
         queueInlet = ChildOf(root, "QueueInlet");
         queueInlet.position = root.position + new Vector3(-1.6f, 0.9f, -1.0f);
         popupPoint = ChildOf(root, "PopupPoint");
         popupPoint.position = root.position + new Vector3(0f, 2.2f, -1f);
+    }
+
+    static void WireAnimator(GameObject machine, CollectorMachine collector, WasherMachine washer)
+    {
+        var animator = Ensure<MachineAnimator>(machine);
+        Set(animator, "collector", collector);
+        Set(animator, "washer", washer);
+        Set(animator, "rotor", FindDeep(machine.transform, "Rotor"));
+        Set(animator, "claw", FindDeep(machine.transform, "Claw"));
+        Set(animator, "drum", FindDeep(machine.transform, "Drum"));
     }
 }
