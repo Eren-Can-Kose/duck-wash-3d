@@ -44,12 +44,12 @@ public static partial class SceneSetup
 
         // ── data ──
         UpgradeDefinition rare = MoveRareChance();
-        UpgradeDefinition cSpeed = Machine("CollectorSpeed", "collector.speed", "Toplama Hızı", "Ördek getirme aralığı.", "zap", 30, 60, 1.38f);
-        UpgradeDefinition cBatch = Machine("CollectorBatch", "collector.batch", "Toplu Getirme", "Bir seferde gelen ördek.", "duck", 18, 150, 1.55f);
+        UpgradeDefinition cSpeed = Machine("CollectorSpeed", "collector.speed", "Toplama Hızı", "Ördek getirme aralığı.", "zap", 8, 7500, 2.2f);
+        UpgradeDefinition cBatch = Machine("CollectorBatch", "collector.batch", "Toplu Getirme", "Bir seferde gelen ördek.", "duck", 1, 6000000, 2f);
         UpgradeDefinition gCap = Machine("GlassCapacity", "collector.glass", "Cam Kapasitesi", "Camın arkasında bekleyen ördek.", "sparkles", 30, 80, 1.4f);
-        UpgradeDefinition wSpeed = Machine("WasherSpeed", "washer.speed", "Yıkama Hızı", "Bir ördeğin yıkanma süresi.", "zap", 30, 120, 1.4f);
-        UpgradeDefinition wSlots = Machine("WasherSlots", "washer.slots", "Paralel Yuva", "Aynı anda yıkanan ördek.", "bubbles", 6, 300, 2.6f);
-        UpgradeDefinition wValue = Machine("WasherValue", "washer.value", "Yıkama Değeri", "Makinede yıkanan ördeğin altını.", "money_bag", 30, 200, 1.45f);
+        UpgradeDefinition wSpeed = Machine("WasherSpeed", "washer.speed", "Yıkama Hızı", "Bir ördeğin yıkanma süresi.", "zap", 8, 15000, 2.2f);
+        UpgradeDefinition wSlots = Machine("WasherSlots", "washer.slots", "Paralel Yuva", "Aynı anda yıkanan ördek.", "bubbles", 3, 300000, 6f);
+        UpgradeDefinition wValue = Machine("WasherValue", "washer.value", "Yıkama Değeri", "Makinede yıkanan ördeğin altını.", "money_bag", 30, 250, 1.6f);
         UpgradeDefinition wQueue = Machine("WasherQueue", "washer.queue", "Sıra Kapasitesi", "Yıkayıcı önünde bekleyen ördek.", "duck", 30, 100, 1.35f);
         ItemDefinition latch = FeedItem("6_Latch", "latch", "Kapı Mandalı", "Yıkamadan 3 sn sonra sıradaki ördek kendiliğinden gelir.", 2000, 3f);
         ItemDefinition springLid = FeedItem("7_SpringLid", "spring_lid", "Yaylı Kapak", "Sıradaki ördek 1 sn sonra gelir.", 25000, 1f);
@@ -189,6 +189,11 @@ public static partial class SceneSetup
         Set(hud, "washer", washer);
         Set(hud, "areas", areas);
         Set(hud, "washerPopupPoint", popupPoint);
+
+        var goal = Ensure<DuckWash.Progression.GoalTracker>(progression);
+        Set(goal, "station", station);
+        Set(goal, "wallet", wallet);
+        Set(goal, "glass", glass);
     }
 
     // ───────────── cleanup ─────────────

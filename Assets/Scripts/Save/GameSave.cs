@@ -262,8 +262,9 @@ namespace DuckWash.Save
                 PlayerPrefs.DeleteKey(key);
             foreach (UpgradeDefinition upgrade in machines.Definitions)
                 PlayerPrefs.DeleteKey(MachineKeyPrefix + upgrade.Id);
-            foreach (string key in new[] { WasherUnlockedKey, GlassKey, WasherQueueKey, ProducedKey, GlassDeliveredKey, RobotRefundedKey, RobotItemKey, LegacyRareKey,
-                         "goal_reached", "stats.hand", "stats.machine", "stats.playtime" })
+            foreach (string key in new[] { WasherUnlockedKey, GlassKey, WasherQueueKey, ProducedKey, GlassDeliveredKey, RobotRefundedKey, RobotItemKey, LegacyRareKey })
+                PlayerPrefs.DeleteKey(key);
+            foreach (string key in DuckWash.Progression.GoalTracker.Keys)
                 PlayerPrefs.DeleteKey(key);
             foreach (string key in new[] { "last_seen", "daily.day", "daily.last", "quest.day", "quest.week", "quest.state", "location",
                          "iap.no_ads", "iap.starter_pack", "iap.tx", "cosmetic_eq.Tub", "cosmetic_eq.Water", "cosmetic_eq.Foam", "cosmetic_eq.Tool" })

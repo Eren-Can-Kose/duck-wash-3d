@@ -10,11 +10,15 @@ namespace DuckWash.Economy
 
         public event Action<int> Changed;
 
+        /// <summary>Raised with every amount added (income of any kind; not loads or spending).</summary>
+        public event Action<int> Earned;
+
         public void Add(int amount)
         {
             if (amount <= 0) return;
             Coins += amount;
             Changed?.Invoke(Coins);
+            Earned?.Invoke(amount);
         }
 
         public bool TrySpend(int amount)

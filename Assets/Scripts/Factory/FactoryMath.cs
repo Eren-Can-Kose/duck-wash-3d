@@ -33,10 +33,10 @@ namespace DuckWash.Factory
     /// </summary>
     public static class FactoryMath
     {
-        public static float CollectorInterval(int speedLevel) => 6f * Mathf.Pow(0.9f, speedLevel);
-        public static int CollectorBatch(int batchLevel) => 1 + batchLevel / 3;
+        public static float CollectorInterval(int speedLevel) => 6f * Mathf.Pow(0.93f, speedLevel);
+        public static int CollectorBatch(int batchLevel) => 1 + batchLevel;
         public static int GlassCapacity(int level) => 6 + 2 * level;
-        public static float WasherTime(int speedLevel) => 8f * Mathf.Pow(0.9f, speedLevel);
+        public static float WasherTime(int speedLevel) => 8f * Mathf.Pow(0.93f, speedLevel);
         public static int WasherSlots(int level) => Mathf.Min(7, 1 + level);
         public static int WasherQueueCapacity(int level) => 10 + 5 * level;
         public static float WasherValue(int level) => 1f + 0.15f * level;

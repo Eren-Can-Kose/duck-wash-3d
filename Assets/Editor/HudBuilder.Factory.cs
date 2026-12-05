@@ -13,7 +13,7 @@ using UnityEngine.UI;
 /// </summary>
 public static partial class HudBuilder
 {
-    static readonly string[] FactorySections = { "StartScreen", "OverviewHeader", "AreaPlates", "CollectorPanel", "WasherPanel" };
+    static readonly string[] FactorySections = { "StartScreen", "OverviewHeader", "AreaPlates", "CollectorPanel", "WasherPanel", "GoalStrip", "EndingPanel" };
     const float SheetHeight = 820f;
 
     /// <summary>Builds the overview header and plates; returns the "Nasıl Oynanır?" button for the how-to modal.</summary>
@@ -176,6 +176,51 @@ public static partial class HudBuilder
         // Panels sit above the HUD widgets but below the modals.
         foreach (string name in new[] { "CollectorPanel", "WasherPanel" })
             root.Find(name).SetSiblingIndex(root.Find("CoinPopupTemplate").GetSiblingIndex());
+
+        BuildGoal(hud);
+    }
+
+    /// <summary>The goal strip at the top ("8.214 / 1.000.000" over a thin bar) and the one-time ending modal.</summary>
+    static void BuildGoal(GameObject hud)
+    {
+        Transform root = hud.transform;
+        var goal = Object.FindAnyObjectByType<DuckWash.Progression.GoalTracker>();
+
+        RectTransform strip = Panel("GoalStrip", root, pill, WithAlpha(Slate900, 0.75f), 22f);
+        Anchor(strip, new Vector2(0.5f, 1f), new Vector2(0f, -22f), new Vector2(1000f, 40f));
+        RectTransform fillArea = Rect("FillArea", strip);
+        Place(fillArea, Vector2.zero, Vector2.one, new Vector2(5f, 5f), new Vector2(-5f, -5f));
+        RectTransform fill = Panel("Fill", fillArea, pill, UiPalette.Rose500, 16f);
+        Place(fill, Vector2.zero, new Vector2(0f, 1f), Vector2.zero, Vector2.zero);
+        TMP_Text label = Text("Label", strip, "0 / 1.000.000", 26f, Color.white, bold, TextAlignmentOptions.Center);
+        Place(label.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        strip.GetComponent<Image>().raycastTarget = false;
+
+        var bar = EnsureOn<GoalBar>(hud);
+        var barSo = new SerializedObject(bar);
+        barSo.FindProperty("goal").objectReferenceValue = goal;
+        barSo.FindProperty("hud").objectReferenceValue = hud.GetComponent<GameHUD>();
+        barSo.FindProperty("fill").objectReferenceValue = fill;
+        barSo.FindProperty("label").objectReferenceValue = label;
+        barSo.ApplyModifiedPropertiesWithoutUndo();
+
+        RectTransform panel = Modal(hud, "EndingPanel", "trophy", "1.000.000 Ördek!", "Banyo fabrikası hedefine ulaştı", 1000f, out RectTransform body, out Button close);
+        TMP_Text stats = Text("Stats", body, "", 40f, Slate700, semiBold, TextAlignmentOptions.TopLeft);
+        stats.textWrappingMode = TextWrappingModes.Normal;
+        stats.lineSpacing = 20f;
+        Anchor(stats.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -470f), new Vector2(ModalWidth - 160f, 560f));
+        Button resume = WideButton("ContinueButton", body, new Vector2(0f, 120f), new Vector2(600f, 150f), true, "Devam Et");
+
+        var ending = EnsureOn<EndingPanel>(hud);
+        ModalWire(ending, panel.gameObject, null, close);
+        var so = new SerializedObject(ending);
+        so.FindProperty("goal").objectReferenceValue = goal;
+        so.FindProperty("collection").objectReferenceValue = Object.FindAnyObjectByType<DuckWash.Collection.CollectionManager>();
+        so.FindProperty("statsText").objectReferenceValue = stats;
+        so.FindProperty("continueButton").objectReferenceValue = resume;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        panel.gameObject.SetActive(false);
+        panel.SetAsLastSibling();
     }
 
     static Object[] Groups(Transform root, params string[] names)

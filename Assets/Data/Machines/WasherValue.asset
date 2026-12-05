@@ -20,5 +20,5 @@ MonoBehaviour:
   requiredItem: {fileID: 0}
   baseValue: 1
   valueGrowth: 1.1
-  baseCost: 200
-  costGrowth: 1.45
+  baseCost: 250
+  costGrowth: 1.6

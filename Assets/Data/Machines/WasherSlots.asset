@@ -16,9 +16,9 @@ MonoBehaviour:
   title: Paralel Yuva
   description: "Ayn\u0131 anda y\u0131kanan \xF6rdek."
   icon: {fileID: 21300000, guid: 54bd744c4c6ca6c46bda6c4225de2efd, type: 3}
-  maxLevel: 6
+  maxLevel: 3
   requiredItem: {fileID: 0}
   baseValue: 1
   valueGrowth: 1.1
-  baseCost: 300
-  costGrowth: 2.6
+  baseCost: 300000
+  costGrowth: 6
