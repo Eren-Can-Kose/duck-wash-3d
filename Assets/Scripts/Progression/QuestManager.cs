@@ -117,7 +117,7 @@ namespace DuckWash.Progression
 
         void OnEnable()
         {
-            station.DuckCleaned += OnDuckCleaned;
+            station.Washed += OnWashed;
             station.PerfectWash += OnPerfect;
             foam.Activated += OnFoam;
             wallet.Changed += OnCoins;
@@ -125,7 +125,7 @@ namespace DuckWash.Progression
 
         void OnDisable()
         {
-            station.DuckCleaned -= OnDuckCleaned;
+            station.Washed -= OnWashed;
             station.PerfectWash -= OnPerfect;
             foam.Activated -= OnFoam;
             wallet.Changed -= OnCoins;
@@ -155,11 +155,11 @@ namespace DuckWash.Progression
             Changed?.Invoke();
         }
 
-        void OnDuckCleaned(CleanableSurface duck, int coins)
+        void OnWashed(DuckType type, int coins, bool byMachine)
         {
             Advance(QuestGoal.WashDucks, 1);
-            if (station.CurrentType.IsRare) Advance(QuestGoal.WashRare, 1);
-            if (station.CurrentType.IsBoss) Advance(QuestGoal.BeatBoss, 1);
+            if (type.IsRare) Advance(QuestGoal.WashRare, 1);
+            if (type.IsBoss) Advance(QuestGoal.BeatBoss, 1);
         }
 
         void OnPerfect(int bonus) => Advance(QuestGoal.Perfect, 1);

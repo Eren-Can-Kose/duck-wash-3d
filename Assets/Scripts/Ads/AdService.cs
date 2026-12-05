@@ -69,9 +69,9 @@ namespace DuckWash.Ads
             interstitial?.DestroyAd();
         }
 
-        void OnEnable() => station.DuckCleaned += OnDuckCleaned;
+        void OnEnable() => station.Washed += OnWashed;
 
-        void OnDisable() => station.DuckCleaned -= OnDuckCleaned;
+        void OnDisable() => station.Washed -= OnWashed;
 
         void OnInitSuccess(LevelPlayConfiguration config)
         {
@@ -95,7 +95,11 @@ namespace DuckWash.Ads
             }
         }
 
-        void OnDuckCleaned(CleanableSurface duck, int coins) => OnDuckFinished();
+        // Only hand washes count towards interstitials: the machines must never trigger an ad by themselves.
+        void OnWashed(DuckType type, int coins, bool byMachine)
+        {
+            if (!byMachine) OnDuckFinished();
+        }
 
         /// <summary>Shows a rewarded ad; <paramref name="done"/> gets true when the reward should be paid.</summary>
         public void ShowRewarded(string placement, Action<bool> done)

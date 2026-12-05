@@ -40,14 +40,14 @@ namespace DuckWash.Gameplay
 
         void OnEnable()
         {
-            station.DuckCleaned += OnDuckCleaned;
+            station.Washed += OnWashed;
             station.PerfectWash += OnPerfect;
             foam.Activated += OnFoam;
         }
 
         void OnDisable()
         {
-            station.DuckCleaned -= OnDuckCleaned;
+            station.Washed -= OnWashed;
             station.PerfectWash -= OnPerfect;
             foam.Activated -= OnFoam;
         }
@@ -98,9 +98,8 @@ namespace DuckWash.Gameplay
             Changed?.Invoke();
         }
 
-        void OnDuckCleaned(CleanableSurface duck, int coins)
+        void OnWashed(DuckType type, int coins, bool byMachine)
         {
-            DuckType type = station.CurrentType;
             Advance(OrderKind.WashAny);
             if (type.IsRare) Advance(OrderKind.WashRare);
             if (type.IsBoss) Advance(OrderKind.BeatBoss);

@@ -34,8 +34,8 @@ public static partial class SceneSetup
             secrets.GetArrayElementAtIndex(i).objectReferenceValue = AssetDatabase.LoadAssetAtPath<DuckType>(DuckTypeDir + secretFiles[i] + ".asset");
         stationSo.ApplyModifiedPropertiesWithoutUndo();
 
-        SetupBoostsAndRobot(station, progression, collection);
-        SetupStartBeltOrders(station, progression);
+        SetupBoosts(station, progression, collection);
+        SetupStartOrders(station, progression);
 
         var wallet2 = Object.FindAnyObjectByType<Wallet>();
         var daily = Ensure<DuckWash.Progression.DailyRewards>(progression);
@@ -47,11 +47,11 @@ public static partial class SceneSetup
         Set(quests, "wallet", wallet2);
         Set(quests, "foam", Object.FindAnyObjectByType<FoamAbility>());
 
-        SetupLocations(station);
         SetupShopExtras(progression);
+        SetupFactory(station, progression);
     }
 
-    static void SetupStartBeltOrders(WashStation station, GameObject progression)
+    static void SetupStartOrders(WashStation station, GameObject progression)
     {
         var orders = Ensure<OrderManager>(progression);
         Set(orders, "station", station);
@@ -74,39 +74,6 @@ public static partial class SceneSetup
         for (int i = 0; i < ordered.Count; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = ordered[i];
         itemsSo.ApplyModifiedPropertiesWithoutUndo();
 
-        // Belt behind the tub's far end, left of the faucet: three slots, next duck nearest the tub centre.
-        GameObject beltGo = Child("DuckBelt");
-        var belt = Ensure<DuckBelt>(beltGo);
-        var slots = new Object[3];
-        for (int i = 0; i < 3; i++)
-        {
-            Transform slot = beltGo.transform.Find("Slot" + i);
-            if (slot == null)
-            {
-                slot = new GameObject("Slot" + i).transform;
-                slot.SetParent(beltGo.transform, false);
-            }
-            slot.position = new Vector3(-0.45f - i * 0.36f, -0.12f, 2.4f);
-            slots[i] = slot;
-        }
-        Transform oldBelt = beltGo.transform.Find("Belt");
-        if (oldBelt != null) Object.DestroyImmediate(oldBelt.gameObject);
-        {
-            Material beltMat = MakeMat("Assets/Models/Items/BeltRubber.mat", new Color(0.18f, 0.2f, 0.24f), 0f);
-            Material railMat = MakeMat("Assets/Models/Items/BeltRail.mat", new Color(0.75f, 0.78f, 0.82f), 0f);
-            var beltRoot = new GameObject("Belt").transform;
-            beltRoot.SetParent(beltGo.transform, false);
-            Part(PrimitiveType.Cube, beltRoot, new Vector3(-0.85f, -0.24f, 2.4f), Vector3.zero, new Vector3(1.3f, 0.06f, 0.36f), beltMat);
-            Part(PrimitiveType.Cube, beltRoot, new Vector3(-0.85f, -0.2f, 2.23f), Vector3.zero, new Vector3(1.3f, 0.08f, 0.03f), railMat);
-            Part(PrimitiveType.Cube, beltRoot, new Vector3(-0.85f, -0.2f, 2.57f), Vector3.zero, new Vector3(1.3f, 0.08f, 0.03f), railMat);
-        }
-        var beltSo = new SerializedObject(belt);
-        beltSo.FindProperty("station").objectReferenceValue = station;
-        beltSo.FindProperty("duckPrefab").objectReferenceValue = new SerializedObject(station).FindProperty("duckPrefab").objectReferenceValue;
-        SerializedProperty slotProp = beltSo.FindProperty("slots");
-        slotProp.arraySize = 3;
-        for (int i = 0; i < 3; i++) slotProp.GetArrayElementAtIndex(i).objectReferenceValue = slots[i];
-        beltSo.ApplyModifiedPropertiesWithoutUndo();
     }
 
     static GameObject Child(string name)
@@ -115,7 +82,7 @@ public static partial class SceneSetup
         return go != null ? go : new GameObject(name);
     }
 
-    static void SetupBoostsAndRobot(WashStation station, GameObject progression, CollectionManager collection)
+    static void SetupBoosts(WashStation station, GameObject progression, CollectionManager collection)
     {
         var upgrades = Object.FindAnyObjectByType<UpgradeManager>();
         var items = Object.FindAnyObjectByType<ItemManager>();
@@ -128,53 +95,12 @@ public static partial class SceneSetup
         Set(foam, "brush", brush);
         Set(foam, "boosts", boosts);
 
-        // Mini Robot: placeholder model built from primitives (no colliders).
-        GameObject robotGo = Child("MiniRobot");
-        var robot = Ensure<MiniRobot>(robotGo);
-        Transform model = robotGo.transform.Find("Model");
-        if (model == null) model = BuildRobotModel(robotGo.transform);
-        var robotItem = AssetDatabase.LoadAssetAtPath<ItemDefinition>("Assets/Data/Items/5_MiniRobot.asset");
-        Set(robot, "station", station);
-        Set(robot, "items", items);
-        Set(robot, "robotItem", robotItem);
-        Set(robot, "model", model);
-
-        var itemsSo = new SerializedObject(items);
-        SerializedProperty list = itemsSo.FindProperty("items");
-        bool listed = false;
-        for (int i = 0; i < list.arraySize; i++) listed |= list.GetArrayElementAtIndex(i).objectReferenceValue == robotItem;
-        if (!listed)
-        {
-            list.arraySize++;
-            list.GetArrayElementAtIndex(list.arraySize - 1).objectReferenceValue = robotItem;
-            itemsSo.ApplyModifiedPropertiesWithoutUndo();
-        }
-
         Set(upgrades, "boosts", boosts);
-        Set(upgrades, "robot", robot);
-        Set(upgrades, "robotSpeed", AssetDatabase.LoadAssetAtPath<UpgradeDefinition>("Assets/Data/Upgrades/RobotSpeed.asset"));
         Set(Object.FindAnyObjectByType<GameSave>(), "foam", foam);
 
         var offline = Ensure<OfflineEarnings>(progression);
         Set(offline, "collection", collection);
-        Set(offline, "robot", robot);
         Set(offline, "station", station);
-    }
-
-    static Transform BuildRobotModel(Transform parent)
-    {
-        var model = new GameObject("Model").transform;
-        model.SetParent(parent, false);
-        Material body = MakeMat("Assets/Models/Items/RobotBody.mat", new Color(0.85f, 0.9f, 0.95f), 0f);
-        Material eye = MakeMat("Assets/Models/Items/RobotEye.mat", new Color(0.2f, 0.9f, 1f), 2f);
-        Part(PrimitiveType.Sphere, model, Vector3.zero, Vector3.zero, new Vector3(0.28f, 0.24f, 0.28f), body);
-        Part(PrimitiveType.Cube, model, new Vector3(0f, 0f, 0.12f), Vector3.zero, new Vector3(0.2f, 0.09f, 0.04f), MakeMat("Assets/Models/Items/RobotVisor.mat", new Color(0.1f, 0.12f, 0.18f), 0f));
-        Part(PrimitiveType.Sphere, model, new Vector3(-0.05f, 0f, 0.14f), Vector3.zero, Vector3.one * 0.045f, eye);
-        Part(PrimitiveType.Sphere, model, new Vector3(0.05f, 0f, 0.14f), Vector3.zero, Vector3.one * 0.045f, eye);
-        Part(PrimitiveType.Cylinder, model, new Vector3(0f, 0.16f, 0f), Vector3.zero, new Vector3(0.015f, 0.05f, 0.015f), body);
-        Part(PrimitiveType.Sphere, model, new Vector3(0f, 0.22f, 0f), Vector3.zero, Vector3.one * 0.04f, eye);
-        Part(PrimitiveType.Cylinder, model, new Vector3(0f, -0.14f, 0f), Vector3.zero, new Vector3(0.1f, 0.02f, 0.1f), eye);
-        return model;
     }
 
     public static Material MakeMat(string path, Color color, float emission)

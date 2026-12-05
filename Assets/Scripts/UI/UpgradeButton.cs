@@ -10,9 +10,9 @@ namespace DuckWash.UI
     public class UpgradeButton : MonoBehaviour
     {
         [SerializeField] UpgradeDefinition upgrade;
-        [SerializeField] UpgradeManager manager;
+        [SerializeField] UpgradeTrack manager;
         [SerializeField] Wallet wallet;
-        [SerializeField] DuckWash.Items.ItemManager items;
+        [SerializeField, Tooltip("Optional: refreshes when items change (item-locked upgrades).")] DuckWash.Items.ItemManager items;
         [SerializeField] Image iconImage;
         [SerializeField] TMP_Text titleText;
         [SerializeField] TMP_Text levelText;
@@ -25,7 +25,7 @@ namespace DuckWash.UI
             buyButton.onClick.AddListener(Buy);
             wallet.Changed += OnCoinsChanged;
             manager.Changed += Refresh;
-            items.Changed += Refresh;
+            if (items != null) items.Changed += Refresh;
             Refresh();
         }
 
@@ -34,7 +34,7 @@ namespace DuckWash.UI
             buyButton.onClick.RemoveListener(Buy);
             wallet.Changed -= OnCoinsChanged;
             manager.Changed -= Refresh;
-            items.Changed -= Refresh;
+            if (items != null) items.Changed -= Refresh;
         }
 
         void Buy() => manager.TryBuy(upgrade);
@@ -48,8 +48,9 @@ namespace DuckWash.UI
 
             iconImage.sprite = upgrade.Icon;
             titleText.text = upgrade.Title;
-            bool locked = manager.IsLocked(upgrade);
-            descriptionText.text = locked ? $"Önce {upgrade.RequiredItem.Title} satın al." : upgrade.Description;
+            string lockReason = manager.LockReason(upgrade);
+            bool locked = lockReason != null;
+            descriptionText.text = locked ? lockReason : manager.Describe(upgrade);
             levelText.text = maxed ? "MAKS" : $"Sv.{manager.GetLevel(upgrade) + 1}";
             costText.text = maxed ? "MAKS" : cost.ToString("N0");
             buyButton.interactable = !locked && !maxed && wallet.Coins >= cost;

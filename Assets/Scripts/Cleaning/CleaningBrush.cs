@@ -7,7 +7,8 @@ namespace DuckWash.Cleaning
 {
     /// <summary>
     /// Reads the single pointer (finger or mouse). What a press does is decided when it starts:
-    /// on UI it is left to the UI, on a CleanableSurface it scrubs, on empty space it spins the turntable.
+    /// on UI or a blocking collider (the glass) it is left alone, on a CleanableSurface it scrubs, on empty space it spins the turntable.
+    /// AreaView disables the brush outside the hand area; a press still held when it is enabled again does nothing.
     /// Consecutive scrub frames are joined into a capsule so fast swipes leave no gaps.
     /// </summary>
     public class CleaningBrush : MonoBehaviour
@@ -20,6 +21,8 @@ namespace DuckWash.Cleaning
         [SerializeField, Tooltip("How much a point under the brush centre is cleaned per second (1 = fully clean in one second). Overridden by the Cleaning Power upgrade.")]
         float strength = 8f;
         [SerializeField] float maxRayDistance = 50f;
+        [SerializeField, Tooltip("Layers the brush ray can hit (area hotspots are left out).")] LayerMask rayMask = ~0;
+        [SerializeField, Tooltip("A press that starts on these layers (the glass) neither scrubs nor rotates.")] LayerMask blockMask;
 
         static readonly List<RaycastResult> UiHits = new List<RaycastResult>();
 
@@ -57,6 +60,21 @@ namespace DuckWash.Cleaning
             if (viewCamera == null) viewCamera = Camera.main;
         }
 
+        void OnEnable()
+        {
+            // A press that began elsewhere (e.g. the tap that zoomed in) must not turn into scrubbing.
+            pressed = Pointer.current != null && Pointer.current.press.isPressed;
+            gesture = Gesture.None;
+            lastSurface = null;
+        }
+
+        void OnDisable()
+        {
+            IsScrubbing = false;
+            pressed = false;
+            lastSurface = null;
+        }
+
         void Update()
         {
             IsScrubbing = false;
@@ -69,13 +87,13 @@ namespace DuckWash.Cleaning
             }
 
             Vector2 position = pointer.position.ReadValue();
-            bool onSurface = TryHitSurface(position, out RaycastHit hit, out CleanableSurface surface);
+            bool onSurface = TryHitSurface(position, out RaycastHit hit, out CleanableSurface surface, out bool blocked);
 
             if (!pressed)
             {
                 pressed = true;
                 lastPointerPosition = position;
-                gesture = IsOverUI(position) ? Gesture.None : onSurface ? Gesture.Scrub : Gesture.Rotate;
+                gesture = IsOverUI(position) || blocked ? Gesture.None : onSurface ? Gesture.Scrub : Gesture.Rotate;
             }
 
             switch (gesture)
@@ -101,11 +119,14 @@ namespace DuckWash.Cleaning
             }
         }
 
-        bool TryHitSurface(Vector2 screenPosition, out RaycastHit hit, out CleanableSurface surface)
+        bool TryHitSurface(Vector2 screenPosition, out RaycastHit hit, out CleanableSurface surface, out bool blocked)
         {
             surface = null;
+            blocked = false;
             Ray ray = viewCamera.ScreenPointToRay(screenPosition);
-            return Physics.Raycast(ray, out hit, maxRayDistance) && hit.collider.TryGetComponent(out surface);
+            if (!Physics.Raycast(ray, out hit, maxRayDistance, rayMask)) return false;
+            blocked = (blockMask.value & (1 << hit.collider.gameObject.layer)) != 0;
+            return hit.collider.TryGetComponent(out surface);
         }
 
         static bool IsOverUI(Vector2 screenPosition)

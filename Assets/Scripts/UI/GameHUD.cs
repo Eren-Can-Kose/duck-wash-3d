@@ -1,17 +1,22 @@
 using System.Collections;
 using DuckWash.Cleaning;
 using DuckWash.Economy;
+using DuckWash.Factory;
 using DuckWash.Gameplay;
 using TMPro;
 using UnityEngine;
 
 namespace DuckWash.UI
 {
-    /// <summary>Coin counter, duck label, cleaning progress card, "+coins" popups and the first-time controls hint.</summary>
+    /// <summary>Coin counter, duck label, cleaning progress card, "+coins" popups (hand and washer) and the first-time controls hint.</summary>
     public class GameHUD : MonoBehaviour
     {
         [SerializeField] WashStation station;
         [SerializeField] Wallet wallet;
+        [SerializeField] GlassStorage glass;
+        [SerializeField] WasherMachine washer;
+        [SerializeField] AreaView areas;
+        [SerializeField, Tooltip("Washer coin popups rise from here.")] Transform washerPopupPoint;
         [SerializeField] TMP_Text coinText;
         [SerializeField] TMP_Text progressPercentText;
         [SerializeField] TMP_Text duckStageText;
@@ -45,7 +50,8 @@ namespace DuckWash.UI
         DuckType shownType;
         Coroutine bannerRoutine;
         int shownPercent = -1;
-        int shownDucks = -1;
+        int shownDucks = -1, shownGlass = -1, shownCapacity = -1;
+        bool shownWaiting;
         Vector2 hintBasePosition;
         RectTransform hintRect;
 
@@ -62,6 +68,7 @@ namespace DuckWash.UI
             station.DuckCleaned += OnDuckCleaned;
             station.DuckArrived += OnDuckArrived;
             station.PerfectWash += OnPerfectWash;
+            washer.DuckWashed += OnWasherWashed;
             SetCoinText(wallet.Coins);
         }
 
@@ -71,6 +78,12 @@ namespace DuckWash.UI
             station.DuckCleaned -= OnDuckCleaned;
             station.DuckArrived -= OnDuckArrived;
             station.PerfectWash -= OnPerfectWash;
+            washer.DuckWashed -= OnWasherWashed;
+        }
+
+        void OnWasherWashed(DuckType type, int coins)
+        {
+            if (areas.Current == Area.Washer && !areas.IsMoving) StartCoroutine(PlayCoinPopup(washerPopupPoint.position, coins));
         }
 
         void OnDuckArrived(DuckType type)
@@ -121,13 +134,13 @@ namespace DuckWash.UI
                 progressPercentText.text = $"%{percent}";
             }
 
-            if (station.DucksCleaned != shownDucks)
+            if (station.DucksCleaned != shownDucks || glass.Count != shownGlass || glass.Capacity != shownCapacity)
             {
                 shownDucks = station.DucksCleaned;
-                int untilBoss = station.DucksUntilBoss;
-                duckStageText.text = untilBoss == 0
-                    ? $"Ördek #{station.CurrentIndex} • <color=#E11D48>BOSS</color>"
-                    : $"Ördek #{station.CurrentIndex} • Boss'a {untilBoss}";
+                shownGlass = glass.Count;
+                shownCapacity = glass.Capacity;
+                duckStageText.text = $"Ördek #{shownDucks + 1:N0} • Cam {shownGlass}/{shownCapacity}";
+                shownType = null; // refresh the title (waiting text depends on the glass)
             }
 
             if (controlsHint.activeSelf && station.DucksCleaned > 0) controlsHint.SetActive(false);
@@ -137,10 +150,11 @@ namespace DuckWash.UI
                 hintRect.anchoredPosition = hintBasePosition + Vector2.up * (wave * hintBounceHeight);
             }
 
-            if (station.CurrentType != null && station.CurrentType != shownType)
+            if (station.WaitingForDuck != shownWaiting || (station.CurrentType != null && station.CurrentType != shownType))
             {
+                shownWaiting = station.WaitingForDuck;
                 shownType = station.CurrentType;
-                duckTitleText.text = shownType.Title;
+                duckTitleText.text = shownWaiting ? (glass.Count > 0 ? "Cama dokun!" : "Cam boş") : shownType.Title;
             }
 
             if (station.CurrentReward != shownReward) SetCoinText(wallet.Coins);

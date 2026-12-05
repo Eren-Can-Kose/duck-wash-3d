@@ -11,7 +11,7 @@ using UnityEngine.UI;
 /// <summary>
 /// Builds the restyled UI under the "HUD" canvas in Game.unity (Duck Wash/Build UI).
 /// Each section it owns is destroyed and recreated, so running it again gives the same hierarchy.
-/// Sibling order: HUD widgets, coin popup template, shop modal, start screen, how-to modal (opened from the start screen).
+/// Sibling order: HUD widgets, machine panels, coin popup template, modals (how-to is opened from the overview header).
 /// </summary>
 public static partial class HudBuilder
 {
@@ -63,9 +63,10 @@ public static partial class HudBuilder
         ConfigureCanvas(hud);
         Button shopButton = BuildHud(hud);
         BuildShop(hud, shopButton);
-        Button howToButton = BuildStart(hud, hud.transform.Find("TopBar/HomeButton").GetComponent<Button>());
+        Button howToButton = BuildOverview(hud);
         BuildHowTo(hud, howToButton);
         BuildRetention(hud);
+        BuildFactoryUi(hud);
         EditorSceneManager.MarkSceneDirty(hud.scene);
         Debug.Log("HudBuilder: UI built.");
     }
@@ -185,7 +186,7 @@ public static partial class HudBuilder
         Layout(pointer.gameObject, 44f, 44f, 0f);
         Text("Text", hint, "Ördeği sürterek temizle, boşlukta sürükleyip döndür!", 30f, Color.white, bold, TextAlignmentOptions.Center);
 
-        // Bottom bar: 4-column grid — Dükkan, Koleksiyon, Görevler, Harita (the last three are added by BuildRetention).
+        // Bottom bar: 4-column grid — Dükkan, Koleksiyon, Görevler, Banyo (the last three are added by BuildRetention).
         RectTransform bottomBar = Rect("BottomBar", root);
         bottomBar.anchorMin = bottomBar.anchorMax = new Vector2(0.5f, 0f);
         bottomBar.pivot = new Vector2(0.5f, 0f);
@@ -419,109 +420,10 @@ public static partial class HudBuilder
         panel.gameObject.SetActive(false);
     }
 
-    // ───────────────────────────── Start screen ─────────────────────────────
+    // ───────────────────────────── How-to modal ─────────────────────────────
 
-    static readonly Color Sky300 = Hex(0x7DD3FC);
-    static readonly Color Sky900 = Hex(0x0C4A6E);
     static readonly Color Sky50 = Hex(0xF0F9FF);
     static readonly Color Purple50 = Hex(0xFAF5FF);
-
-    /// <summary>Builds the title screen; returns its "Nasıl Oynanır?" button for the how-to modal.</summary>
-    static Button BuildStart(GameObject hud, Button homeButton)
-    {
-        Transform root = hud.transform;
-        DestroyChildren(root, new[] { "StartScreen" });
-
-        // Backdrop: sky-200 → white → sky-300 wash over the 3D scene; raycast target so the duck can't be touched.
-        RectTransform screen = Panel("StartScreen", root, null, Color.white, 0f);
-        Place(screen, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-        var backdrop = screen.GetComponent<Image>();
-        backdrop.raycastTarget = true;
-        screen.gameObject.AddComponent<UiGradient>().Set(UiGradient.Direction.Vertical,
-            WithAlpha(UiPalette.Sky200, 0.97f), WithAlpha(Color.white, 0.3f), WithAlpha(Sky300, 0.97f));
-
-        // Rising bubbles behind the cards.
-        RectTransform bubbleArea = Rect("Bubbles", screen);
-        Place(bubbleArea, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-        RectTransform bubble = Panel("BubbleTemplate", bubbleArea, circle, new Color(1f, 1f, 1f, 0.55f), 0f);
-        RectTransform shine = Panel("Shine", bubble, circle, new Color(1f, 1f, 1f, 0.9f), 0f);
-        Place(shine, new Vector2(0.2f, 0.55f), new Vector2(0.45f, 0.8f), Vector2.zero, Vector2.zero);
-        RectTransform rim = Panel("Rim", bubble, circle, WithAlpha(UiPalette.Sky200, 0.35f), 0f);
-        Place(rim, new Vector2(0.1f, 0.1f), new Vector2(0.9f, 0.9f), Vector2.zero, Vector2.zero);
-        bubble.gameObject.SetActive(false);
-        var layer = bubbleArea.gameObject.AddComponent<BubbleLayer>();
-        var layerSo = new SerializedObject(layer);
-        layerSo.FindProperty("bubbleTemplate").objectReferenceValue = bubble.GetComponent<Image>();
-        layerSo.ApplyModifiedPropertiesWithoutUndo();
-
-        // Top bar: sound toggle (left), how-to (right).
-        Button sound = Button3D("SoundButton", screen, new Vector2(380f, 120f),
-            Color.white, UiPalette.Slate100, Slate400, UiPalette.Sky200, 7f);
-        Anchor((RectTransform)sound.transform, new Vector2(0f, 1f), new Vector2(SideMargin + 190f, -110f), new Vector2(380f, 120f));
-        Image soundIcon = Icon("Icon", Face(sound), "sound_on", 60f, new Vector2(-110f, 0f));
-        TMP_Text soundLabel = Text("Label", Face(sound), "Ses Açık", 38f, Slate900, bold, TextAlignmentOptions.MidlineLeft);
-        Anchor(soundLabel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(50f, 0f), new Vector2(220f, 60f));
-        var toggle = sound.gameObject.AddComponent<SoundToggle>();
-        var toggleSo = new SerializedObject(toggle);
-        toggleSo.FindProperty("icon").objectReferenceValue = soundIcon;
-        toggleSo.FindProperty("label").objectReferenceValue = soundLabel;
-        toggleSo.FindProperty("onSprite").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>(IconDir + "sound_on.png");
-        toggleSo.FindProperty("offSprite").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>(IconDir + "sound_off.png");
-        toggleSo.ApplyModifiedPropertiesWithoutUndo();
-
-        Button howTo = Button3D("HowToButton", screen, new Vector2(460f, 120f),
-            Color.white, UiPalette.Slate100, Slate400, UiPalette.Sky200, 7f);
-        Anchor((RectTransform)howTo.transform, new Vector2(1f, 1f), new Vector2(-SideMargin - 230f, -110f), new Vector2(460f, 120f));
-        Icon("Icon", Face(howTo), "question", 56f, new Vector2(-165f, 0f));
-        TMP_Text howToLabel = Text("Label", Face(howTo), "Nasıl Oynanır?", 38f, Slate900, bold, TextAlignmentOptions.MidlineLeft);
-        Anchor(howToLabel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(40f, 0f), new Vector2(320f, 60f));
-
-        // Logo card under the duck (the 3D duck stays visible in the middle of the screen).
-        RectTransform logo = Panel("Logo", screen, roundRect, Color.white, 64f);
-        Anchor(logo, new Vector2(0.5f, 0.5f), new Vector2(0f, -330f), new Vector2(900f, 290f));
-        RectTransform logoFill = Panel("Fill", logo, roundRect, WithAlpha(Color.white, 0.9f), 52f);
-        Place(logoFill, Vector2.zero, Vector2.one, new Vector2(12f, 12f), new Vector2(-12f, -12f));
-        TMP_Text logoTitle = Text("Title", logo, "DUCK WASH <color=#F59E0B>3D</color>", 112f, UiPalette.Sky600, bold, TextAlignmentOptions.Center);
-        Anchor(logoTitle.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 30f), new Vector2(860f, 140f));
-        TMP_Text tagline = Text("Tagline", logo, "KÖPÜRT • TEMİZLE • FABRİKAYI BÜYÜT", 32f, UiPalette.Slate500, bold, TextAlignmentOptions.Center);
-        tagline.characterSpacing = 4f;
-        Anchor(tagline.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -78f), new Vector2(700f, 50f));
-        Icon("BubblesLeft", logo, "bubbles", 44f, new Vector2(-380f, -78f));
-        Icon("BubblesRight", logo, "bubbles", 44f, new Vector2(380f, -78f));
-
-        // Big amber OYNA button + caption.
-        Button play = Button3D("PlayButton", screen, new Vector2(780f, 190f),
-            UiPalette.Amber300, UiPalette.Amber500, UiPalette.Amber700, Color.white, 9f);
-        Anchor((RectTransform)play.transform, new Vector2(0.5f, 0f), new Vector2(0f, 330f), new Vector2(780f, 190f));
-        TMP_Text playLabel = Text("Label", Face(play), "OYNA", 80f, UiPalette.Amber950, bold, TextAlignmentOptions.Center);
-        playLabel.characterSpacing = 10f;
-        Place(playLabel.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-        TMP_Text caption = Text("Caption", screen, "Bütçe sadece bir diş fırçasına yetti. Gerisi sende!", 30f, WithAlpha(Sky900, 0.7f), bold, TextAlignmentOptions.Center);
-        Anchor(caption.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 180f), new Vector2(900f, 50f));
-
-        var start = hud.GetComponent<StartScreen>();
-        if (start == null) start = hud.AddComponent<StartScreen>();
-        var startSo = new SerializedObject(start);
-        startSo.FindProperty("root").objectReferenceValue = screen;
-        startSo.FindProperty("playButton").objectReferenceValue = play;
-        startSo.FindProperty("homeButton").objectReferenceValue = homeButton;
-        string[] hudWidgets = { "TopBar", "ProgressCard", "ControlsHint", "BottomBar" };
-        var groups = new Object[hudWidgets.Length];
-        for (int i = 0; i < hudWidgets.Length; i++)
-        {
-            GameObject widget = root.Find(hudWidgets[i]).gameObject;
-            var group = widget.GetComponent<CanvasGroup>();
-            if (group == null) group = widget.AddComponent<CanvasGroup>();
-            groups[i] = group;
-        }
-        SetArray(startSo.FindProperty("hudGroups"), groups);
-        startSo.ApplyModifiedPropertiesWithoutUndo();
-
-        screen.SetAsLastSibling();
-        return howTo;
-    }
-
-    // ───────────────────────────── How-to modal ─────────────────────────────
 
     static void BuildHowTo(GameObject hud, Button openButton)
     {

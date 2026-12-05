@@ -92,13 +92,15 @@ namespace DuckWash.Collection
 
         void OnEnable()
         {
-            station.DuckCleaned += OnDuckCleaned;
+            station.Washed += OnWashed;
+            station.OfflineWashed += OnOfflineWashed;
             station.PerfectWash += OnPerfectWash;
         }
 
         void OnDisable()
         {
-            station.DuckCleaned -= OnDuckCleaned;
+            station.Washed -= OnWashed;
+            station.OfflineWashed -= OnOfflineWashed;
             station.PerfectWash -= OnPerfectWash;
         }
 
@@ -131,9 +133,18 @@ namespace DuckWash.Collection
 
         void OnPerfectWash(int bonus) => lastWashPerfect = true;
 
-        void OnDuckCleaned(CleanableSurface duck, int coins)
+        void OnOfflineWashed(int count)
         {
-            DuckType type = station.CurrentType;
+            foreach (DuckType classic in station.Types)
+            {
+                counts[classic] = Count(classic) + count;
+                break;
+            }
+            Changed?.Invoke();
+        }
+
+        void OnWashed(DuckType type, int coins, bool byMachine)
+        {
             counts[type] = Count(type) + 1;
             if (type.IsSecret)
             {
@@ -141,8 +152,11 @@ namespace DuckWash.Collection
                 station.MakeSecretRollable(type);
             }
 
-            PerfectStreak = lastWashPerfect ? PerfectStreak + 1 : 0;
-            lastWashPerfect = false;
+            if (!byMachine)
+            {
+                PerfectStreak = lastWashPerfect ? PerfectStreak + 1 : 0;
+                lastWashPerfect = false;
+            }
             CheckSecrets();
             Changed?.Invoke();
         }

@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e09ee30275375dc45812318b92b695ff, type: 3}
+  m_Name: GlassCapacity
+  m_EditorClassIdentifier: Assembly-CSharp::DuckWash.Upgrades.UpgradeDefinition
+  id: collector.glass
+  title: Cam Kapasitesi
+  description: "Cam\u0131n arkas\u0131nda bekleyen \xF6rdek."
+  icon: {fileID: 21300000, guid: 9dbfb3c133fab66468968a2de54dc989, type: 3}
+  maxLevel: 30
+  requiredItem: {fileID: 0}
+  baseValue: 1
+  valueGrowth: 1.1
+  baseCost: 80
+  costGrowth: 1.4

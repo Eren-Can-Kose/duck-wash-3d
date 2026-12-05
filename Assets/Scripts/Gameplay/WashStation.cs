@@ -3,20 +3,20 @@ using System.Collections;
 using System.Collections.Generic;
 using DuckWash.Cleaning;
 using DuckWash.Economy;
+using DuckWash.Factory;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
 namespace DuckWash.Gameplay
 {
     /// <summary>
-    /// The core loop: a dirty duck drops into the tub, the player cleans it, it squeaks, pays out
-    /// and leaves, then the next one arrives. The next ducks are rolled ahead into a short queue
-    /// (shown on the belt); every 10th duck is the boss.
+    /// The hand-washing loop: the tub waits until a duck is taken from the glass (a tap or auto-feed calls
+    /// <see cref="RequestDuck"/>), the player cleans it, it squeaks, pays out and leaves. Every wash, by hand or by
+    /// the washer machine, goes through <see cref="RecordWash"/>, which counts it and raises <see cref="Washed"/>.
     /// </summary>
     public class WashStation : MonoBehaviour
     {
         public const int BossEvery = 10;
-        const int QueueLength = 3;
         const float SecretChance = 0.005f;
         const float PerfectBonus = 0.5f;
 
@@ -35,6 +35,7 @@ namespace DuckWash.Gameplay
         [SerializeField] Wallet wallet;
         [SerializeField] AudioSource sfxSource;
         [SerializeField] AudioClip squeakClip;
+        [SerializeField, Tooltip("Ducks waiting behind the glass; the tub takes them from here.")] GlassStorage glass;
         [SerializeField, Tooltip("Optional. Played when the boss lands.")] AudioClip bossClip;
 
         [Header("Economy")]
@@ -53,10 +54,9 @@ namespace DuckWash.Gameplay
         [SerializeField] float exitDuration = 0.45f;
         [SerializeField] Vector3 exitOffset = new Vector3(2.5f, -0.4f, 0f);
 
-        readonly List<DuckType> upcoming = new List<DuckType>();
         readonly HashSet<DuckType> rollableSecrets = new HashSet<DuckType>();
         float arrivalTime;
-        int nextIndex; // duck number of upcoming[0]
+        DuckType requested;
 
         /// <summary>Coins paid per cleaned duck. Driven by the Duck Value upgrade.</summary>
         public int CoinsPerDuck
@@ -65,7 +65,7 @@ namespace DuckWash.Gameplay
             set => coinsPerDuck = Mathf.Max(0, value);
         }
 
-        /// <summary>Level of the Rare Duck Chance upgrade; raises every rare type's chance.</summary>
+        /// <summary>Level of the collector's rare chance upgrade; raises every rare type's chance.</summary>
         public int RareLevel { get; set; }
 
         /// <summary>Extra rare levels from temporary boosts (Altın Saat).</summary>
@@ -74,28 +74,17 @@ namespace DuckWash.Gameplay
         /// <summary>Temporary coin multiplier (2x Altın boost). Owned by BoostManager.</summary>
         public float BoostMultiplier { get; set; } = 1f;
 
-        /// <summary>Coin multiplier of the current location. Owned by LocationManager.</summary>
-        public float LocationMultiplier { get; set; } = 1f;
-
-        /// <summary>Rare type whose chance is doubled at the current location (may be null).</summary>
-        public DuckType FeaturedType { get; set; }
-
         public CleanableSurface CurrentDuck { get; private set; }
         public DuckType CurrentType { get; private set; }
 
         /// <summary>Coins the current duck pays (before the perfect bonus).</summary>
         public int CurrentReward => RewardFor(CurrentType);
 
+        /// <summary>Every duck washed, by hand and by machine (the goal counter).</summary>
         public int DucksCleaned { get; private set; }
 
-        /// <summary>1-based number of the duck in the tub.</summary>
-        public int CurrentIndex => DucksCleaned + 1;
-
-        /// <summary>Ducks to clean before the boss arrives; 0 while the boss is in the tub.</summary>
-        public int DucksUntilBoss => (BossEvery - CurrentIndex % BossEvery) % BossEvery;
-
-        /// <summary>The ducks waiting after the current one, next first.</summary>
-        public IReadOnlyList<DuckType> Upcoming => upcoming;
+        /// <summary>True while the tub is empty and ready for the next duck from the glass.</summary>
+        public bool WaitingForDuck { get; private set; }
 
         /// <summary>Every duck type, classic first.</summary>
         public IEnumerable<DuckType> Types
@@ -112,17 +101,43 @@ namespace DuckWash.Gameplay
         /// <summary>Raised when a new duck has landed in the tub, with its type.</summary>
         public event Action<DuckType> DuckArrived;
 
-        /// <summary>Raised the moment a duck is finished, with the coins it paid (bonus included).</summary>
+        /// <summary>Raised the moment a hand-washed duck is finished, with the coins it paid (bonus included). Hand feedback only.</summary>
         public event Action<CleanableSurface, int> DuckCleaned;
+
+        /// <summary>Raised for every washed duck, by hand or machine: type, coins paid, washed by a machine.</summary>
+        public event Action<DuckType, int, bool> Washed;
+
+        /// <summary>Raised when ducks washed offline are counted at start (classic ducks).</summary>
+        public event Action<int> OfflineWashed;
 
         /// <summary>Raised just before DuckCleaned when the duck was cleaned within its par time, with the bonus coins.</summary>
         public event Action<int> PerfectWash;
 
-        /// <summary>Raised whenever the upcoming queue changes.</summary>
-        public event Action QueueChanged;
-
         public int RewardFor(DuckType type) =>
-            Mathf.RoundToInt(coinsPerDuck * (type != null ? type.RewardMultiplier : 1f) * BoostMultiplier * LocationMultiplier);
+            Mathf.RoundToInt(coinsPerDuck * (type != null ? type.RewardMultiplier : 1f) * BoostMultiplier);
+
+        /// <summary>Counts one washed duck and raises <see cref="Washed"/>. Coins are paid by the caller.</summary>
+        public void RecordWash(DuckType type, int reward, bool byMachine)
+        {
+            DucksCleaned++;
+            Washed?.Invoke(type, reward, byMachine);
+        }
+
+        /// <summary>Counts ducks the machines washed while the game was closed.</summary>
+        public void RecordOfflineWashes(int count)
+        {
+            if (count <= 0) return;
+            DucksCleaned += count;
+            OfflineWashed?.Invoke(count);
+        }
+
+        /// <summary>Brings the next duck from the glass into the empty tub. False when the tub is busy or the glass empty.</summary>
+        public bool RequestDuck()
+        {
+            if (!WaitingForDuck || requested != null || !glass.TryTake(out DuckType type)) return false;
+            requested = type;
+            return true;
+        }
 
         /// <summary>Restores the persisted count (negatives clamp to 0).</summary>
         public void LoadDucksCleaned(int count)
@@ -130,18 +145,8 @@ namespace DuckWash.Gameplay
             DucksCleaned = Mathf.Max(0, count);
         }
 
-        /// <summary>Puts <paramref name="type"/> in the first queue slot that is not the boss.</summary>
-        public void QueueNext(DuckType type)
-        {
-            FillQueue();
-            for (int i = 0; i < upcoming.Count; i++)
-            {
-                if (upcoming[i].IsBoss || upcoming[i] == type) { if (upcoming[i] == type) return; continue; }
-                upcoming[i] = type;
-                QueueChanged?.Invoke();
-                return;
-            }
-        }
+        /// <summary>Puts <paramref name="type"/> first behind the glass (secrets, gifts).</summary>
+        public void QueueNext(DuckType type) => glass.AddFront(type);
 
         /// <summary>A discovered secret type may now also be rolled (rarely).</summary>
         public void MakeSecretRollable(DuckType type) => rollableSecrets.Add(type);
@@ -157,23 +162,13 @@ namespace DuckWash.Gameplay
                 yield return RunDuck();
         }
 
-        /// <summary>Tops the queue up to the current duck's successors (plus the duck about to spawn when the tub is empty).</summary>
-        void FillQueue()
-        {
-            if (upcoming.Count == 0) nextIndex = CurrentDuck == null ? CurrentIndex : CurrentIndex + 1;
-            while (upcoming.Count < QueueLength + (CurrentDuck == null ? 1 : 0))
-            {
-                int index = nextIndex + upcoming.Count;
-                upcoming.Add(index % BossEvery == 0 && bossType != null ? bossType : Roll());
-            }
-        }
-
         IEnumerator RunDuck()
         {
-            FillQueue();
-            DuckType type = upcoming[0];
-            upcoming.RemoveAt(0);
-            nextIndex++;
+            WaitingForDuck = true;
+            yield return new WaitUntil(() => requested != null);
+            DuckType type = requested;
+            requested = null;
+            WaitingForDuck = false;
 
             Vector3 rest = restPoint.position;
             CleanableSurface duck = Instantiate(duckPrefab, rest + Vector3.up * dropHeight, restPoint.rotation);
@@ -183,8 +178,6 @@ namespace DuckWash.Gameplay
             ApplyType(duck, type);
             CurrentDuck = duck;
             CurrentType = type;
-            FillQueue();
-            QueueChanged?.Invoke();
 
             yield return Animate(dropDuration, t =>
                 duckTransform.position = Vector3.LerpUnclamped(rest + Vector3.up * dropHeight, rest, EaseOutBounce(t)));
@@ -205,7 +198,7 @@ namespace DuckWash.Gameplay
                 PerfectWash?.Invoke(bonus);
             }
             wallet.Add(reward);
-            DucksCleaned++;
+            RecordWash(type, reward, false);
             DuckCleaned?.Invoke(duck, reward);
 
             var duckRenderer = duck.GetComponent<MeshRenderer>();
@@ -231,20 +224,23 @@ namespace DuckWash.Gameplay
             Destroy(duck.gameObject);
         }
 
+        /// <summary>The boss type (every 10th duck put behind the glass).</summary>
+        public DuckType BossType => bossType;
+
         /// <summary>Picks a type for a normal duck: each rare type gets its own slice of [0,1), the rest is classic.</summary>
-        public DuckType Roll()
+        public DuckType Roll(bool allowSecrets = true)
         {
             float roll = Random.value;
             int level = RareLevel + BonusRareLevels;
             foreach (DuckType secret in secretTypes)
             {
-                if (!rollableSecrets.Contains(secret)) continue;
+                if (!allowSecrets || !rollableSecrets.Contains(secret)) continue;
                 if (roll < SecretChance) return secret;
                 roll -= SecretChance;
             }
             foreach (DuckType rare in rareTypes)
             {
-                float chance = rare.ChanceAt(level) * (rare == FeaturedType ? 2f : 1f);
+                float chance = rare.ChanceAt(level);
                 if (roll < chance) return rare;
                 roll -= chance;
             }
@@ -259,7 +255,7 @@ namespace DuckWash.Gameplay
             if (type.Accessory != null) Instantiate(type.Accessory, duck.transform, false);
         }
 
-        /// <summary>Sets a renderer's clean look and dirt colours for a type (used for the belt and showcase too).</summary>
+        /// <summary>Sets a renderer's clean look and dirt colours for a type (used for waiting ducks and the showcase too).</summary>
         public static void ApplyLook(Renderer duckRenderer, DuckType type)
         {
             var block = new MaterialPropertyBlock();

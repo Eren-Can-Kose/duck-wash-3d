@@ -31,13 +31,13 @@ namespace DuckWash.UI
 
         void OnDestroy() => offline.Ready -= Show;
 
-        void Show(int coins, int minutes, int robotDucks)
+        void Show(int coins, int minutes, int machineDucks)
         {
             pending = coins;
             string time = minutes >= 60 ? $"{minutes / 60} sa {minutes % 60} dk" : $"{minutes} dk";
-            bodyText.text = robotDucks > 0
-                ? $"{time} boyunca vitrinin kazandı ve robotun {robotDucks} ördek yıkadı!"
-                : $"{time} boyunca vitrinin senin için kazandı!";
+            bodyText.text = machineDucks > 0
+                ? $"{time} boyunca makinelerin {machineDucks:N0} ördek yıkadı ve vitrinin kazandı!"
+                : $"{time} boyunca fabrikan senin için çalıştı!";
             amountText.text = $"+{coins:N0}";
             Open();
         }

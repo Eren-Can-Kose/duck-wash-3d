@@ -39,17 +39,15 @@ public static partial class HudBuilder
         Button collectionButton = BottomButton("CollectionButton", bottomBar, "duck", "Koleksiyon", Purple300, Purple500, Purple700, Color.white);
         BuildCollection(hud, collectionButton);
         Button dailyButton = BottomButton("DailyButton", bottomBar, "trophy", "Görevler", Emerald300, Emerald500, Emerald700, Color.white);
-        Button mapButton = BottomButton("MapButton", bottomBar, "splash", "Harita", UiPalette.Sky400, UiPalette.Sky600, UiPalette.Sky700, Color.white);
+        BottomButton("OverviewButton", bottomBar, "home", "Banyo", UiPalette.Sky400, UiPalette.Sky600, UiPalette.Sky700, Color.white);
         BuildAdOverlay(hud);
         BuildBoostBar(hud);
         BuildWelcomeBack(hud);
         BuildOrderCard(hud);
         BuildDaily(hud, dailyButton);
-        BuildMap(hud, mapButton);
-        WireStartGroups(hud, "BoostBar", "OrderCard");
 
-        // Modals stay on top of every HUD widget; the welcome-back sheet and the ad overlay above the start screen.
-        foreach (string modal in new[] { "MarketPanel", "CollectionPanel", "StartScreen", "HowToPanel", "MapPanel", "DailyPanel", "WelcomeBackPanel", "AdOverlay" })
+        // Modals stay on top of every HUD widget; the welcome-back sheet and the ad overlay above everything.
+        foreach (string modal in new[] { "MarketPanel", "CollectionPanel", "HowToPanel", "DailyPanel", "WelcomeBackPanel", "AdOverlay" })
             root.Find(modal)?.SetAsLastSibling();
     }
 
@@ -202,20 +200,6 @@ public static partial class HudBuilder
     }
 
     // ───────────────────────────── boosts, welcome back, ads ─────────────────────────────
-
-    /// <summary>Adds extra HUD widgets to the start screen's fade list so they hide behind it like the rest of the HUD.</summary>
-    static void WireStartGroups(GameObject hud, params string[] names)
-    {
-        var so = new SerializedObject(hud.GetComponent<StartScreen>());
-        SerializedProperty groups = so.FindProperty("hudGroups");
-        foreach (string name in names)
-        {
-            var group = EnsureOn<CanvasGroup>(hud.transform.Find(name).gameObject);
-            groups.arraySize++;
-            groups.GetArrayElementAtIndex(groups.arraySize - 1).objectReferenceValue = group;
-        }
-        so.ApplyModifiedPropertiesWithoutUndo();
-    }
 
     static Button SideBoost(string name, Transform parent, Vector2 position, string icon, string label, out TMP_Text labelText)
     {
@@ -455,44 +439,6 @@ public static partial class HudBuilder
         SetArray(so.FindProperty("questButtons"), buttons);
         SetArray(so.FindProperty("questLabels"), labels);
         so.ApplyModifiedPropertiesWithoutUndo();
-        panel.gameObject.SetActive(false);
-    }
-
-    // ───────────────────────────── map ─────────────────────────────
-
-    static void BuildMap(GameObject hud, Button openButton)
-    {
-        var locations = Object.FindAnyObjectByType<DuckWash.Locations.LocationManager>();
-        var station = Object.FindAnyObjectByType<WashStation>();
-        RectTransform panel = Modal(hud, "MapPanel", "splash", "Harita", "Yeni yerler daha çok altın kazandırır", 1500f, out RectTransform body, out Button close);
-        InfoStrip(body, -232f, "Şu an:", out TMP_Text current);
-
-        RectTransform page = ScrollPage("Page", body, out RectTransform list);
-        page.offsetMax = new Vector2(-32f, -310f);
-        foreach (DuckWash.Locations.LocationDefinition location in locations.Locations)
-        {
-            RectTransform row = Row("Row_" + location.Id, list, out Image icon, out TMP_Text title, out TMP_Text desc);
-            Button go = ActionButton(row, "Git", out TMP_Text label, out GameObject price, out TMP_Text _);
-            Object.DestroyImmediate(price);
-            var view = row.gameObject.AddComponent<MapRow>();
-            var so = new SerializedObject(view);
-            so.FindProperty("location").objectReferenceValue = location;
-            so.FindProperty("manager").objectReferenceValue = locations;
-            so.FindProperty("station").objectReferenceValue = station;
-            so.FindProperty("iconImage").objectReferenceValue = icon;
-            so.FindProperty("titleText").objectReferenceValue = title;
-            so.FindProperty("descriptionText").objectReferenceValue = desc;
-            so.FindProperty("goButton").objectReferenceValue = go;
-            so.FindProperty("goLabel").objectReferenceValue = label;
-            so.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        var map = EnsureOn<MapPanel>(hud);
-        ModalWire(map, panel.gameObject, openButton, close);
-        var mapSo = new SerializedObject(map);
-        mapSo.FindProperty("locations").objectReferenceValue = locations;
-        mapSo.FindProperty("currentText").objectReferenceValue = current;
-        mapSo.ApplyModifiedPropertiesWithoutUndo();
         panel.gameObject.SetActive(false);
     }
 

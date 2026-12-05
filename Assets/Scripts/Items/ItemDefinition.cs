@@ -22,6 +22,10 @@ namespace DuckWash.Items
         [SerializeField, Min(0f)] float strengthMultiplier = 1f;
         [SerializeField, Min(0f)] float radiusMultiplier = 1f;
 
+        [Header("Auto-feed (facilities)")]
+        [SerializeField, Tooltip("≥ 0: after a hand wash the next duck comes from the glass by itself after this many seconds. -1 = not an auto-feed item.")]
+        float feedDelay = -1f;
+
         [Header("Visual")]
         [SerializeField, Tooltip("Tools: held at the brush point while scrubbing. Facilities: placed in the scene once owned.")]
         GameObject model;
@@ -41,5 +45,7 @@ namespace DuckWash.Items
         public GameObject Model => model;
         public AudioClip ScrubLoop => scrubLoop;
         public float HapticInterval => hapticInterval;
+        public float FeedDelay => feedDelay;
+        public bool IsAutoFeed => feedDelay >= 0f;
     }
 }
