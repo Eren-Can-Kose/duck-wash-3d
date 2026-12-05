@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: 7_Rainbow
   m_EditorClassIdentifier: Assembly-CSharp::DuckWash.Gameplay.DuckType
   id: rainbow
-  title: "G\xF6kku\u015Fa\u011F\u0131 \xD6rdek"
+  title: "G\xF6kku\u015Fa\u011F\u0131 Denizat\u0131"
   rewardMultiplier: 15
   rarity: 3
   cleanColor: {r: 0.55, g: 1, b: 0.85, a: 1}
@@ -32,4 +32,5 @@ MonoBehaviour:
   secret: 1
   hint: "Di\u011Fer b\xFCt\xFCn \xF6rdek t\xFCrlerini ke\u015Ffet."
   incomePerMinute: 10
-  accessory: {fileID: 8595244098898189111, guid: 8d7a8957586d0bb4588184bb0ce5a079, type: 3}
+  model: {fileID: 2282527497404384518, guid: e0565a25d5f05b5479837bc10e0ecf41, type: 3}
+  accessory: {fileID: 0}

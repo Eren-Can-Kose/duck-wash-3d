@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: 2_Neon
   m_EditorClassIdentifier: Assembly-CSharp::DuckWash.Gameplay.DuckType
   id: neon
-  title: "Siber Neon \xD6rdek"
+  title: Siber Neon Ahtapot
   rewardMultiplier: 5
   rarity: 2
   cleanColor: {r: 1, g: 0.35, b: 0.95, a: 1}
@@ -32,4 +32,5 @@ MonoBehaviour:
   secret: 0
   hint: 
   incomePerMinute: 2.5
-  accessory: {fileID: 4342947927484105547, guid: 7b768468cd07bcc4e8dc01cbe91d1784, type: 3}
+  model: {fileID: 587911076939181674, guid: a969f6bd26719164ead9f5837f19eafa, type: 3}
+  accessory: {fileID: 0}

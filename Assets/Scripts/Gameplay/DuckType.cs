@@ -1,3 +1,4 @@
+using DuckWash.Cleaning;
 using UnityEngine;
 
 namespace DuckWash.Gameplay
@@ -47,6 +48,7 @@ namespace DuckWash.Gameplay
         [SerializeField, Min(0f), Tooltip("Showcase income per minute once discovered, before mastery.")] float incomePerMinute = 1f;
 
         [Header("Visual")]
+        [SerializeField, Tooltip("Own cleanable model (a bath toy). Empty = the rubber duck.")] CleanableSurface model;
         [SerializeField, Tooltip("Spawned as a child of the duck. Must have no colliders.")] GameObject accessory;
 
         public string Id => id;
@@ -68,6 +70,7 @@ namespace DuckWash.Gameplay
         public string Hint => hint;
         public float IncomePerMinute => incomePerMinute;
         public GameObject Accessory => accessory;
+        public CleanableSurface Model => model;
 
         /// <summary>Gets a banner and sparkle on arrival.</summary>
         public bool IsRare => baseChance > 0f || chancePerLevel > 0f || secret;

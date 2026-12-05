@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: 5_Night
   m_EditorClassIdentifier: Assembly-CSharp::DuckWash.Gameplay.DuckType
   id: night
-  title: "Gece \xD6rde\u011Fi"
+  title: Uykucu Gece Foku
   rewardMultiplier: 6
   rarity: 2
   cleanColor: {r: 0.3, g: 0.36, b: 0.85, a: 1}
@@ -32,4 +32,5 @@ MonoBehaviour:
   secret: 1
   hint: "Gece yar\u0131s\u0131ndan sonra \xF6rdek y\u0131ka."
   incomePerMinute: 3
-  accessory: {fileID: 4684462419813572084, guid: feb0a20c98fe29d49b21cfd5363131bc, type: 3}
+  model: {fileID: 6626995075253381687, guid: 394b4b6a43e767145aab3b4671da1b52, type: 3}
+  accessory: {fileID: 0}

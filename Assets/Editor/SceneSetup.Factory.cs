@@ -33,6 +33,7 @@ public static partial class SceneSetup
         int hotspotLayer = EnsureLayer("Hotspot");
         EnsureFolder("Assets/Data", "Machines");
         EnsureFolder("Assets/Models", "Factory");
+        SetupToys();
 
         var wallet = Object.FindAnyObjectByType<Wallet>();
         var items = Object.FindAnyObjectByType<ItemManager>();

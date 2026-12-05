@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: 6_Shadow
   m_EditorClassIdentifier: Assembly-CSharp::DuckWash.Gameplay.DuckType
   id: shadow
-  title: "G\xF6lge \xD6rdek"
+  title: "G\xF6lge Kaplumba\u011Fa"
   rewardMultiplier: 8
   rarity: 2
   cleanColor: {r: 0.32, g: 0.22, b: 0.42, a: 1}
@@ -32,4 +32,5 @@ MonoBehaviour:
   secret: 1
   hint: "\xDCst \xFCste 3 kusursuz y\u0131kama yap."
   incomePerMinute: 4
-  accessory: {fileID: 3836583718202504161, guid: 80e6381ecf6fb174d927d0bd568ea100, type: 3}
+  model: {fileID: 1601432519204707184, guid: f957d41c0e913324284f6ce74c883475, type: 3}
+  accessory: {fileID: 0}

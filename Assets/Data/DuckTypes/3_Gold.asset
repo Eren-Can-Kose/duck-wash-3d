@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: 3_Gold
   m_EditorClassIdentifier: Assembly-CSharp::DuckWash.Gameplay.DuckType
   id: gold
-  title: "Kral Alt\u0131n \xD6rdek"
+  title: "Kral Alt\u0131n Balina"
   rewardMultiplier: 12
   rarity: 3
   cleanColor: {r: 1, g: 0.68, b: 0.12, a: 1}
@@ -32,4 +32,5 @@ MonoBehaviour:
   secret: 0
   hint: 
   incomePerMinute: 8
-  accessory: {fileID: 9020954606641449592, guid: 7bfae7c2021cb09449ec3357a911b56f, type: 3}
+  model: {fileID: 7441217992481669714, guid: 07183a556cd215f4fadb6824bc6b6b7d, type: 3}
+  accessory: {fileID: 0}

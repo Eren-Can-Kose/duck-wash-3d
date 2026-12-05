@@ -171,7 +171,7 @@ namespace DuckWash.Gameplay
             WaitingForDuck = false;
 
             Vector3 rest = restPoint.position;
-            CleanableSurface duck = Instantiate(duckPrefab, rest + Vector3.up * dropHeight, restPoint.rotation);
+            CleanableSurface duck = Instantiate(type.Model != null ? type.Model : duckPrefab, rest + Vector3.up * dropHeight, restPoint.rotation);
             Transform duckTransform = duck.transform;
             duckTransform.localScale *= type.Scale;
             Vector3 baseScale = duckTransform.localScale;

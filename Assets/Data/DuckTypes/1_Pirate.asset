@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: 1_Pirate
   m_EditorClassIdentifier: Assembly-CSharp::DuckWash.Gameplay.DuckType
   id: pirate
-  title: "Korsan \xD6rdek"
+  title: Korsan Triceratops
   rewardMultiplier: 2.5
   rarity: 1
   cleanColor: {r: 0.25, g: 0.6, b: 1, a: 1}
@@ -32,4 +32,5 @@ MonoBehaviour:
   secret: 0
   hint: 
   incomePerMinute: 1
-  accessory: {fileID: 4983050821914922155, guid: 893a1b56356b7584eb9a8841a4ca6235, type: 3}
+  model: {fileID: 8198387017078196935, guid: 3de4dd1740efc5b4c9db5ba33fe3165d, type: 3}
+  accessory: {fileID: 0}

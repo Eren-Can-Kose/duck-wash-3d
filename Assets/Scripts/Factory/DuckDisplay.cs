@@ -112,16 +112,30 @@ namespace DuckWash.Factory
             return display;
         }
 
-        /// <summary>A display copy of a duck of <paramref name="type"/>: its mesh, look and accessory, no behaviour.</summary>
+        /// <summary>A display copy of a duck of <paramref name="type"/> (its toy model, or the rubber duck): meshes, look and
+        /// accessory, no behaviour or colliders.</summary>
         public static Transform CreateDuck(CleanableSurface prefab, DuckType type, Transform parent, float scale)
         {
+            CleanableSurface source = type.Model != null ? type.Model : prefab;
             var go = new GameObject("Duck_" + type.Id);
             go.transform.SetParent(parent, false);
             go.transform.localScale = Vector3.one * scale * Mathf.Min(type.Scale, 1.3f);
-            go.AddComponent<MeshFilter>().sharedMesh = prefab.GetComponent<MeshFilter>().sharedMesh;
+            go.AddComponent<MeshFilter>().sharedMesh = source.GetComponent<MeshFilter>().sharedMesh;
             var meshRenderer = go.AddComponent<MeshRenderer>();
-            meshRenderer.sharedMaterial = prefab.GetComponent<MeshRenderer>().sharedMaterial;
+            meshRenderer.sharedMaterial = source.GetComponent<MeshRenderer>().sharedMaterial;
             WashStation.ApplyLook(meshRenderer, type);
+            foreach (Transform detail in source.transform)
+            {
+                var detailFilter = detail.GetComponent<MeshFilter>();
+                if (detailFilter == null) continue;
+                var copy = new GameObject(detail.name);
+                copy.transform.SetParent(go.transform, false);
+                copy.transform.localPosition = detail.localPosition;
+                copy.transform.localRotation = detail.localRotation;
+                copy.transform.localScale = detail.localScale;
+                copy.AddComponent<MeshFilter>().sharedMesh = detailFilter.sharedMesh;
+                copy.AddComponent<MeshRenderer>().sharedMaterial = detail.GetComponent<MeshRenderer>().sharedMaterial;
+            }
             if (type.Accessory != null) Object.Instantiate(type.Accessory, go.transform, false);
             return go.transform;
         }
