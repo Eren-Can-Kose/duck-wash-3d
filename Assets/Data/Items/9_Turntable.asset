@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DuckWash.Items.ItemDefinition
   id: turntable
   title: "D\xF6ner Tabla"
-  description: "Elle y\u0131karken \xF6rdek kendi kendine d\xF6ner, sen sadece f\u0131r\xE7ala."
+  description: "\xD6rdek kendi kendine d\xF6ner; bas\u0131l\u0131 tutarken kirli yerleri s\xFCngerin alt\u0131na getirir."
   icon: {fileID: 21300000, guid: 9a770cb748a982545a7571272ccc5fe1, type: 3}
   kind: 1
   cost: 1200

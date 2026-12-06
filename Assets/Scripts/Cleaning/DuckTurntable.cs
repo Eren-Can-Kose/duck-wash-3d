@@ -5,7 +5,8 @@ namespace DuckWash.Cleaning
     /// <summary>
     /// Lets the player spin the object to reach every side: horizontal drag turns it around the
     /// world up axis, vertical drag tilts it toward/away from the camera (clamped so it never flips).
-    /// <see cref="Spin"/> turns it around the up axis by itself (the Döner Tabla item).
+    /// <see cref="Spin"/> turns it around the up axis by itself and <see cref="TurnToward"/> brings a point under the brush
+    /// (the Döner Tabla item).
     /// </summary>
     public class DuckTurntable : MonoBehaviour
     {
@@ -38,6 +39,22 @@ namespace DuckWash.Cleaning
         public void Spin(float degrees)
         {
             yaw += degrees;
+            Apply();
+        }
+
+        /// <summary>
+        /// Turns (around the up axis) and tilts so that the object's point at <paramref name="worldFrom"/> moves toward
+        /// <paramref name="worldTo"/>, by at most <paramref name="maxDegrees"/> per axis.
+        /// </summary>
+        public void TurnToward(Vector3 worldFrom, Vector3 worldTo, float maxDegrees)
+        {
+            Vector3 pivot = transform.position;
+            Vector3 from = worldFrom - pivot, to = worldTo - pivot;
+            float yawDelta = Vector3.SignedAngle(Vector3.ProjectOnPlane(from, Vector3.up), Vector3.ProjectOnPlane(to, Vector3.up), Vector3.up);
+            yaw += Mathf.Clamp(yawDelta, -maxDegrees, maxDegrees);
+            from = Quaternion.AngleAxis(Mathf.Clamp(yawDelta, -maxDegrees, maxDegrees), Vector3.up) * from;
+            float tiltDelta = Vector3.SignedAngle(Vector3.ProjectOnPlane(from, tiltAxis), Vector3.ProjectOnPlane(to, tiltAxis), tiltAxis);
+            tilt = Mathf.Clamp(tilt + Mathf.Clamp(tiltDelta, -maxDegrees, maxDegrees), -maxTilt, maxTilt);
             Apply();
         }
 

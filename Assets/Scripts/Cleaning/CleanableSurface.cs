@@ -28,6 +28,10 @@ namespace DuckWash.Cleaning
         public float Progress => validCount == 0 ? 0f : (float)cleanedCount / validCount;
         public bool IsComplete { get; private set; }
 
+        /// <summary>True when the last <see cref="Scrub"/> call found dirt under the inner half of the brush
+        /// (the half-cleaned rim at the brush edge does not count).</summary>
+        public bool LastScrubHitDirt { get; private set; }
+
         /// <summary>Multiplies every scrub's amount (below 1 = harder to clean, e.g. the boss).</summary>
         public float Resistance { get; set; } = 1f;
 
@@ -92,6 +96,7 @@ namespace DuckWash.Cleaning
         public void Scrub(Vector3 worldFrom, Vector3 worldTo, Vector3 worldNormal, float worldRadius, float amount)
         {
             amount *= Resistance;
+            LastScrubHitDirt = false;
             if (!enabled || IsComplete || amount <= 0f) return;
 
             Vector3 a = transform.InverseTransformPoint(worldFrom);
@@ -121,6 +126,7 @@ namespace DuckWash.Cleaning
                 if (distanceSqr > radiusSqr) continue;
                 if (Vector3.Dot(texelNormal[i], normal) < MinNormalDot) continue;
 
+                if (distanceSqr < radiusSqr * 0.25f) LastScrubHitDirt = true;
                 value += amount * (1f - distanceSqr / radiusSqr);
                 if (value >= 1f)
                 {
@@ -135,6 +141,42 @@ namespace DuckWash.Cleaning
             if (!changed) return;
             maskChanged = true;
             if (Progress >= CompleteThreshold) Complete();
+        }
+
+        /// <summary>
+        /// The dirty point that is cheapest to bring under the brush at <paramref name="worldPoint"/>: near it and facing
+        /// the same way as <paramref name="worldNormal"/> (so dirt behind a thin part is not chosen over dirt beside it).
+        /// Dirt closer than <paramref name="worldMinDistance"/> is skipped: the brush is already on it.
+        /// False when no dirt is left.
+        /// </summary>
+        public bool TryFindDirt(Vector3 worldPoint, Vector3 worldNormal, float worldMinDistance, out Vector3 worldDirt)
+        {
+            worldDirt = worldPoint;
+            if (!enabled || IsComplete) return false;
+
+            Vector3 point = transform.InverseTransformPoint(worldPoint);
+            Vector3 normal = transform.InverseTransformDirection(worldNormal).normalized;
+            float facingWeight = GetComponent<MeshFilter>().sharedMesh.bounds.size.magnitude;
+            Vector3 scale = transform.lossyScale;
+            float minDistance = worldMinDistance / Mathf.Max(scale.x, Mathf.Max(scale.y, scale.z));
+            float minDistanceSqr = minDistance * minDistance;
+            float best = float.MaxValue;
+            int bestIndex = -1;
+            for (int i = 0; i < validCount; i++)
+            {
+                if (texelValue[i] >= 1f) continue;
+                float distanceSqr = (texelPosition[i] - point).sqrMagnitude;
+                if (distanceSqr < minDistanceSqr) continue;
+                float score = distanceSqr + facingWeight * facingWeight * (1f - Vector3.Dot(texelNormal[i], normal)) * 0.25f;
+                if (score < best)
+                {
+                    best = score;
+                    bestIndex = i;
+                }
+            }
+            if (bestIndex < 0) return false;
+            worldDirt = transform.TransformPoint(texelPosition[bestIndex]);
+            return true;
         }
 
         /// <summary>Covers the whole surface in dirt again.</summary>

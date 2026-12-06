@@ -50,6 +50,12 @@ namespace DuckWash.Cleaning
             set => strength = Mathf.Max(0f, value);
         }
 
+        /// <summary>True while the finger (or mouse button) is down, whatever the press does.</summary>
+        public bool IsHeld => pressed;
+
+        /// <summary>The surface under the brush on scrubbing frames.</summary>
+        public CleanableSurface ScrubSurface { get; private set; }
+
         /// <summary>True on frames where the brush is on a surface that still has dirt.</summary>
         public bool IsScrubbing { get; private set; }
         public Vector3 ScrubPoint { get; private set; }
@@ -109,6 +115,7 @@ namespace DuckWash.Cleaning
                     lastSurface = surface;
                     lastPoint = hit.point;
                     IsScrubbing = !surface.IsComplete;
+                    ScrubSurface = surface;
                     ScrubPoint = hit.point;
                     ScrubNormal = hit.normal;
                     break;

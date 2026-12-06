@@ -4,22 +4,75 @@ using UnityEngine;
 namespace DuckWash.Items
 {
     /// <summary>
-    /// Döner Tabla: while a duck is being hand washed (the brush has a turntable), the fastest owned spin item turns it
-    /// around by itself. The player can still drag to turn or tilt it on top.
+    /// Döner Tabla, while a duck is being hand washed (the brush has a turntable) and a spin item is owned:
+    /// - finger down on dirt: the duck turns steadily so the sponge cleans a band around it;
+    /// - finger down on a clean spot: the duck turns and tilts so the nearest dirt comes under the sponge;
+    /// - finger down elsewhere: nothing (the player is turning it or slid off);
+    /// - finger up: the duck turns around by itself at the item's speed.
     /// </summary>
     public class AutoSpin : MonoBehaviour
     {
         [SerializeField] CleaningBrush brush;
         [SerializeField] ItemManager items;
+        [SerializeField, Tooltip("Turn speed (degrees per second) while the sponge is on dirt.")] float sweepSpeed = 60f;
+        [SerializeField, Tooltip("Turn speed (degrees per second) while bringing dirt under the sponge.")] float seekSpeed = 180f;
+        [SerializeField, Tooltip("Longest time (seconds) one dirt point is chased before the nearest dirt is searched again.")] float searchInterval = 0.25f;
+
+        CleanableSurface target;
+        Vector3 localDirt;
+        float searchTimer;
 
         void Update()
         {
             DuckTurntable turntable = brush.Turntable;
-            if (turntable == null) return;
+            float speed = turntable != null ? SpinSpeed() : 0f;
+            if (speed <= 0f)
+            {
+                target = null;
+                return;
+            }
+
+            if (!brush.IsHeld)
+            {
+                target = null;
+                turntable.Spin(speed * Time.deltaTime);
+                return;
+            }
+            if (!brush.IsScrubbing)
+            {
+                target = null;
+                return;
+            }
+
+            CleanableSurface surface = brush.ScrubSurface;
+            if (surface.LastScrubHitDirt)
+            {
+                target = null;
+                turntable.Spin(sweepSpeed * Time.deltaTime);
+                return;
+            }
+
+            searchTimer -= Time.deltaTime;
+            bool arrived = target != null && (target.transform.TransformPoint(localDirt) - brush.ScrubPoint).sqrMagnitude
+                < brush.Radius * brush.Radius * 0.25f;
+            if (target != surface || arrived || searchTimer <= 0f)
+            {
+                searchTimer = searchInterval;
+                target = surface.TryFindDirt(brush.ScrubPoint, brush.ScrubNormal, brush.Radius * 0.6f, out Vector3 dirt) ? surface : null;
+                if (target != null) localDirt = target.transform.InverseTransformPoint(dirt);
+            }
+            if (target == null) return;
+
+            // The dirt point turns with the duck; once it is under the sponge the next nearest dirt is chased.
+            turntable.TurnToward(target.transform.TransformPoint(localDirt), brush.ScrubPoint, seekSpeed * Time.deltaTime);
+        }
+
+        float SpinSpeed()
+        {
             float speed = 0f;
             foreach (ItemDefinition item in items.Items)
                 if (item.SpinSpeed > speed && items.IsOwned(item)) speed = item.SpinSpeed;
-            if (speed > 0f) turntable.Spin(speed * Time.deltaTime);
+            return speed;
         }
     }
 }
