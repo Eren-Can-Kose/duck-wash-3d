@@ -5,8 +5,7 @@ namespace DuckWash.Cleaning
     /// <summary>
     /// Lets the player spin the object to reach every side: horizontal drag turns it around the
     /// world up axis, vertical drag tilts it toward/away from the camera (clamped so it never flips).
-    /// <see cref="Spin"/> turns it around the up axis by itself and <see cref="TurnToward"/> brings a point under the brush
-    /// (the Döner Tabla item).
+    /// <see cref="Turn"/> and <see cref="AnglesToward"/> let the Döner Tabla item turn it by itself.
     /// </summary>
     public class DuckTurntable : MonoBehaviour
     {
@@ -35,27 +34,26 @@ namespace DuckWash.Cleaning
             Apply();
         }
 
-        /// <summary>Turns around the world up axis by <paramref name="degrees"/>, keeping the player's tilt.</summary>
-        public void Spin(float degrees)
+        /// <summary>Turns around the world up axis and tilts toward/away from the camera (tilt stays clamped).</summary>
+        public void Turn(float yawDegrees, float tiltDegrees)
         {
-            yaw += degrees;
+            yaw += yawDegrees;
+            tilt = Mathf.Clamp(tilt + tiltDegrees, -maxTilt, maxTilt);
             Apply();
         }
 
         /// <summary>
-        /// Turns (around the up axis) and tilts so that the object's point at <paramref name="worldFrom"/> moves toward
-        /// <paramref name="worldTo"/>, by at most <paramref name="maxDegrees"/> per axis.
+        /// The turn (x, around the up axis) and then tilt (y) that would move the object's point at
+        /// <paramref name="worldFrom"/> onto the direction of <paramref name="worldTo"/>, in degrees.
         /// </summary>
-        public void TurnToward(Vector3 worldFrom, Vector3 worldTo, float maxDegrees)
+        public Vector2 AnglesToward(Vector3 worldFrom, Vector3 worldTo)
         {
             Vector3 pivot = transform.position;
             Vector3 from = worldFrom - pivot, to = worldTo - pivot;
             float yawDelta = Vector3.SignedAngle(Vector3.ProjectOnPlane(from, Vector3.up), Vector3.ProjectOnPlane(to, Vector3.up), Vector3.up);
-            yaw += Mathf.Clamp(yawDelta, -maxDegrees, maxDegrees);
-            from = Quaternion.AngleAxis(Mathf.Clamp(yawDelta, -maxDegrees, maxDegrees), Vector3.up) * from;
+            from = Quaternion.AngleAxis(yawDelta, Vector3.up) * from;
             float tiltDelta = Vector3.SignedAngle(Vector3.ProjectOnPlane(from, tiltAxis), Vector3.ProjectOnPlane(to, tiltAxis), tiltAxis);
-            tilt = Mathf.Clamp(tilt + Mathf.Clamp(tiltDelta, -maxDegrees, maxDegrees), -maxTilt, maxTilt);
-            Apply();
+            return new Vector2(yawDelta, tiltDelta);
         }
 
         void Apply() =>
