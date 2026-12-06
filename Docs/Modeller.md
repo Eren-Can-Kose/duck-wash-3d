@@ -49,12 +49,41 @@ Küvet ve su rengi kozmetikleri bu mekânda görünmez (banyonun kendi ahşap k�
 | 17 | Korsan Gemisi | Ahşap güverte, direk, yelken, bayrak | `Assets/Models/Environments/PirateShip.prefab` |
 | 18 | Uzay İstasyonu | Gezegenler, yıldızlar | `Assets/Models/Environments/SpaceStation.prefab` |
 
+## Banyo fabrikası (tamam — Blender'da yapıldı)
+
+| Model | Dosya | Not |
+|---|---|---|
+| Banyo (fayans duvarlar, cam boru hattı) | `Assets/Models/Factory/Bathroom.glb` → `Bathroom.prefab` | Cam borudaki akış `PipeFlow` ile çalışır |
+| Toplayıcı makine | `Assets/Models/Factory/Collector.glb` → `Collector.prefab` | Hareket `MachineAnimator` ile |
+| Yıkama makinesi | `Assets/Models/Factory/Washer.glb` → `Washer.prefab` | Hareket `MachineAnimator` ile |
+
+Yenisini gönderirsen aynı düğüm adlarını koruman yeterli; prefab'lar `Duck Wash/Setup Systems` ile yeniden kurulur.
+
+## Nadir banyo oyuncakları (tamam — Blender'da yapıldı)
+
+Nadir türler artık ördek + aksesuar değil, kendi oyuncak modelleri. Kir maskesi için gövde düğümünün (`<Oyuncak>Body`) UV'si
+uv2'ye kopyalanır; bu yüzden yeni model gönderirsen gövde tek parça mesh olmalı ve düzgün UV açılımı olmalı.
+`Duck Wash/Setup Systems` prefab'ları yeniden yazar (elle yapılan prefab düzenlemeleri silinir).
+
+| Tür | Oyuncak | Dosya |
+|---|---|---|
+| 1_Pirate | Korsan Triceratops | `Assets/Models/Toys/Triceratops.glb` |
+| 2_Neon | Siber Neon Ahtapot | `Assets/Models/Toys/Octopus.glb` |
+| 3_Gold | Kral Altın Balina | `Assets/Models/Toys/Whale.glb` |
+| 5_Night | Uykucu Gece Foku | `Assets/Models/Toys/Seal.glb` |
+| 6_Shadow | Gölge Kaplumbağa | `Assets/Models/Toys/Turtle.glb` |
+| 7_Rainbow | Gökkuşağı Denizatı | `Assets/Models/Toys/Seahorse.glb` |
+
+Yukarıdaki aksesuar tablosundaki (1–6) parçalar bu türlerde artık görünmüyor.
+
 ## 2D görseller (ikonlar)
 
-Şimdilik Noto emoji ikonları kullanılıyor. Tercihen 256×256 PNG, şeffaf arka plan:
+İkonlar artık `Duck Wash/Generate Line Icons` ile üretilen düz çizgi ikonlar (24 birimlik ızgara, 2 birim çizgi, beyaz,
+128×128). Dosya adları eski emoji adlarını koruyor (ör. `point_up`, `sparkles`) ki sahnedeki bağlantılar kopmasın.
+İstersen kendi ikonlarını aynı adla gönder (256×256 PNG, şeffaf arka plan, beyaz çizgi — renk oyunda verilir):
 
 | # | İkon | Şu an |
 |---|---|---|
-| 19 | Her ördek türü için koleksiyon ikonu (8 adet) | Tek bir ördek emojisi, renklendirilmiş |
-| 20 | Diş fırçası ikonu | ✨ (parıltı) |
-| 21 | Mekân ikonları (5 adet) | Duş, su damlası, ateş, korsan bayrağı, şimşek |
+| 19 | Her tür için koleksiyon ikonu | Tek ördek çizgi ikonu, renklendirilmiş |
+| 20 | Diş fırçası ikonu | `sparkles` çizgi ikonu |
+| 21 | Mekân ikonları (5 adet) | Duş, damla, ateş, bayrak, şimşek çizgi ikonları |

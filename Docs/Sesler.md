@@ -35,3 +35,8 @@ Her yeni ses gerektiren özellik eklendiğinde bu liste güncellenir.
 | 19 | Günlük ödül | Takvim ödülü alınınca |
 | 20 | Robot vızıltısı (loop) | Mini Robot çalışırken, çok hafif |
 | 21 | Kusursuz yıkama | "KUSURSUZ!" yazısı çıkınca |
+| 22 | Toplayıcı çalışması | Toplayıcı bir parti ördeği alınca (kısa mekanik "kachunk") |
+| 23 | Yıkama makinesi (loop) | Yıkama makinesi ördek yıkarken, hafif çamaşır makinesi uğultusu |
+| 24 | Cam dokunuşu | Banyo camına dokunup ördek çağırınca (ince "tık") |
+| 25 | Kilometre taşı | Hedef çubuğunda bir kilometre taşı geçilince (kısa fanfar) |
+| 26 | Final | 1.000.000. ördekte bitiş paneli açılınca (uzun, kutlama müziği) |
