@@ -13,7 +13,7 @@ namespace DuckWash.Save
     /// <summary>
     /// Persists coins, upgrade levels, market items and the factory (machine levels, glass, washer queue) in PlayerPrefs.
     /// Loads on Awake, writes on every change, and flushes to disk when the app is paused or closed.
-    /// Old saves are migrated once: the shop's rare chance level moves to the collector, the washer comes free,
+    /// Old saves are migrated once: the shop's rare chance level moves to the collector,
     /// a bought Mini Robot is refunded once, and the removed robot and location keys are deleted.
     /// </summary>
     public class GameSave : MonoBehaviour
@@ -30,7 +30,7 @@ namespace DuckWash.Save
         const string OrderKindKey = "order.kind", OrderTargetKey = "order.target", OrderProgressKey = "order.progress", OrderRewardKey = "order.reward";
         const string StarterToolId = "toothbrush", LegacyStarterToolId = "sponge";
         const string MachineKeyPrefix = "machine.";
-        const string WasherUnlockedKey = "machine.washer.unlocked";
+        const string WasherUnlockedKey = "machine.washer.unlocked", CollectorUnlockedKey = "machine.collector.unlocked";
         const string GlassKey = "glass", WasherQueueKey = "washer_queue";
         const string ProducedKey = "collector.produced", GlassDeliveredKey = "collector.glass";
         const string RobotRefundedKey = "robot_refunded", RobotItemKey = "item.mini_robot";
@@ -55,7 +55,6 @@ namespace DuckWash.Save
 
         void Awake()
         {
-            bool existingSave = PlayerPrefs.HasKey(CoinsKey);
             station.LoadDucksCleaned(PlayerPrefs.GetInt(DucksCleanedKey, 0));
             station.Washed += SaveDucksCleaned;
             station.OfflineWashed += SaveDucksCleanedOffline;
@@ -74,7 +73,7 @@ namespace DuckWash.Save
             foam.Load(PlayerPrefs.GetFloat(FoamMeterKey, 0f));
             orders.Load(PlayerPrefs.GetInt(OrderKindKey, 0), PlayerPrefs.GetInt(OrderTargetKey, 0),
                 PlayerPrefs.GetInt(OrderProgressKey, 0), PlayerPrefs.GetInt(OrderRewardKey, 0));
-            LoadFactory(existingSave);
+            LoadFactory();
 
             wallet.Changed += SaveCoins;
             upgrades.Changed += SaveUpgrades;
@@ -122,7 +121,7 @@ namespace DuckWash.Save
             PlayerPrefs.Save();
         }
 
-        void LoadFactory(bool existingSave)
+        void LoadFactory()
         {
             // The shop's old rare chance level becomes the collector's.
             string rareKey = MachineKeyPrefix + machines.RareChance.Id;
@@ -134,9 +133,8 @@ namespace DuckWash.Save
             foreach (UpgradeDefinition upgrade in machines.Definitions)
                 machines.SetLevel(upgrade, PlayerPrefs.GetInt(MachineKeyPrefix + upgrade.Id, 0));
 
-            // Existing saves get the washer for free; new players buy it.
-            if (!PlayerPrefs.HasKey(WasherUnlockedKey)) PlayerPrefs.SetInt(WasherUnlockedKey, existingSave ? 1 : 0);
-            machines.SetWasherUnlocked(PlayerPrefs.GetInt(WasherUnlockedKey, 0) == 1);
+            // Both machines start locked, old saves included; a machine bought before stays bought.
+            machines.SetUnlocked(PlayerPrefs.GetInt(CollectorUnlockedKey, 0) == 1, PlayerPrefs.GetInt(WasherUnlockedKey, 0) == 1);
 
             List<DuckType> glassDucks = PlayerPrefs.HasKey(GlassKey) ? ParseTypes(PlayerPrefs.GetString(GlassKey, "")) : StartingDucks();
             glass.Load(glassDucks);
@@ -194,6 +192,7 @@ namespace DuckWash.Save
         {
             foreach (UpgradeDefinition upgrade in machines.Definitions)
                 PlayerPrefs.SetInt(MachineKeyPrefix + upgrade.Id, machines.GetLevel(upgrade));
+            PlayerPrefs.SetInt(CollectorUnlockedKey, machines.CollectorUnlocked ? 1 : 0);
             PlayerPrefs.SetInt(WasherUnlockedKey, machines.WasherUnlocked ? 1 : 0);
         }
 
@@ -262,7 +261,7 @@ namespace DuckWash.Save
                 PlayerPrefs.DeleteKey(key);
             foreach (UpgradeDefinition upgrade in machines.Definitions)
                 PlayerPrefs.DeleteKey(MachineKeyPrefix + upgrade.Id);
-            foreach (string key in new[] { WasherUnlockedKey, GlassKey, WasherQueueKey, ProducedKey, GlassDeliveredKey, RobotRefundedKey, RobotItemKey, LegacyRareKey })
+            foreach (string key in new[] { CollectorUnlockedKey, WasherUnlockedKey, GlassKey, WasherQueueKey, ProducedKey, GlassDeliveredKey, RobotRefundedKey, RobotItemKey, LegacyRareKey })
                 PlayerPrefs.DeleteKey(key);
             foreach (string key in DuckWash.Progression.GoalTracker.Keys)
                 PlayerPrefs.DeleteKey(key);

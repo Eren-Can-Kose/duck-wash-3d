@@ -122,6 +122,21 @@ public static partial class HudBuilder
     }
 
     /// <summary>Machine panels and the FactoryHud wiring; runs after BuildRetention (bottom bar complete).</summary>
+    /// <summary>The pink full-width "open this machine" button at the top of a machine sheet (FactoryHud writes its label).</summary>
+    static Button UnlockButton(RectTransform list, out TMP_Text label)
+    {
+        Button unlock = FlatButton("UnlockButton", list, new Vector2(900f, 150f), UiPalette.Pink);
+        Layout(unlock.gameObject, -1f, 150f, 1f);
+        label = Text("Label", Face(unlock), "Aç", 44f, UiPalette.White, bold, TextAlignmentOptions.Center);
+        label.fontStyle = FontStyles.UpperCase;
+        label.characterSpacing = 4f;
+        label.enableAutoSizing = true;
+        label.fontSizeMin = 28f;
+        label.fontSizeMax = 44f;
+        Place(label.rectTransform, Vector2.zero, Vector2.one, new Vector2(24f, 0f), new Vector2(-24f, 0f));
+        return unlock;
+    }
+
     static void BuildFactoryUi(GameObject hud)
     {
         Transform root = hud.transform;
@@ -129,15 +144,11 @@ public static partial class HudBuilder
         var wallet = new SerializedObject(hud.GetComponent<GameHUD>()).FindProperty("wallet").objectReferenceValue as Wallet;
 
         RectTransform collectorPanel = MachineSheet(root, "CollectorPanel", "Toplayıcı", "duck", out TMP_Text collectorStats, out RectTransform collectorList);
+        Button collectorUnlock = UnlockButton(collectorList, out TMP_Text collectorUnlockLabel);
         UpgradeRows(collectorList, machines, wallet, machines.Collector);
 
         RectTransform washerPanel = MachineSheet(root, "WasherPanel", "Yıkayıcı", "bubbles", out TMP_Text washerStats, out RectTransform washerList);
-        Button unlock = FlatButton("UnlockButton", washerList, new Vector2(900f, 150f), UiPalette.Pink);
-        Layout(unlock.gameObject, -1f, 150f, 1f);
-        TMP_Text unlockLabel = Text("Label", Face(unlock), "Yıkayıcıyı Aç · 500", 48f, UiPalette.White, bold, TextAlignmentOptions.Center);
-        unlockLabel.fontStyle = FontStyles.UpperCase;
-        unlockLabel.characterSpacing = 4f;
-        Place(unlockLabel.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        Button unlock = UnlockButton(washerList, out TMP_Text unlockLabel);
         UpgradeRows(washerList, machines, wallet, machines.Washer);
 
         Button back = root.Find("TopBar/HomeButton").GetComponent<Button>();
@@ -177,6 +188,8 @@ public static partial class HudBuilder
         so.FindProperty("washerStats").objectReferenceValue = washerStats;
         so.FindProperty("unlockButton").objectReferenceValue = unlock;
         so.FindProperty("unlockLabel").objectReferenceValue = unlockLabel;
+        so.FindProperty("collectorUnlockButton").objectReferenceValue = collectorUnlock;
+        so.FindProperty("collectorUnlockLabel").objectReferenceValue = collectorUnlockLabel;
         so.ApplyModifiedPropertiesWithoutUndo();
 
         // Panels sit above the HUD widgets but below the modals.

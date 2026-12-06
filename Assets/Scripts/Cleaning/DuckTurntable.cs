@@ -5,6 +5,7 @@ namespace DuckWash.Cleaning
     /// <summary>
     /// Lets the player spin the object to reach every side: horizontal drag turns it around the
     /// world up axis, vertical drag tilts it toward/away from the camera (clamped so it never flips).
+    /// <see cref="Spin"/> turns it around the up axis by itself (the Döner Tabla item).
     /// </summary>
     public class DuckTurntable : MonoBehaviour
     {
@@ -15,6 +16,7 @@ namespace DuckWash.Cleaning
         Quaternion baseRotation;
         float yaw;
         float tilt;
+        Vector3 tiltAxis = Vector3.right;
 
         void Awake()
         {
@@ -28,8 +30,18 @@ namespace DuckWash.Cleaning
             yaw -= screenDelta.x * degreesPerPixel;
             tilt = Mathf.Clamp(tilt + screenDelta.y * degreesPerPixel, -maxTilt, maxTilt);
 
-            Vector3 tiltAxis = viewCamera.transform.right;
-            transform.rotation = Quaternion.AngleAxis(tilt, tiltAxis) * Quaternion.AngleAxis(yaw, Vector3.up) * baseRotation;
+            tiltAxis = viewCamera.transform.right;
+            Apply();
         }
+
+        /// <summary>Turns around the world up axis by <paramref name="degrees"/>, keeping the player's tilt.</summary>
+        public void Spin(float degrees)
+        {
+            yaw += degrees;
+            Apply();
+        }
+
+        void Apply() =>
+            transform.rotation = Quaternion.AngleAxis(tilt, tiltAxis) * Quaternion.AngleAxis(yaw, Vector3.up) * baseRotation;
     }
 }

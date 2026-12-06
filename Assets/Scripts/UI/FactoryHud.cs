@@ -10,6 +10,7 @@ namespace DuckWash.UI
     /// Shows the UI of the current area: the overview header and area plates, the hand-washing widgets, or a machine panel.
     /// Everything fades out when a zoom starts and the new area's UI fades in when it ends; hidden groups take no touches.
     /// Area plates follow their 3D anchors and show live status ("CAM 6/10", "8 ördek/dk", "DOLU", "KİLİTLİ · 500").
+    /// A locked machine's sheet shows its unlock button: first the ducks still to clean, then the price.
     /// </summary>
     public class FactoryHud : MonoBehaviour
     {
@@ -43,6 +44,8 @@ namespace DuckWash.UI
         [SerializeField] TMP_Text washerStats;
         [SerializeField] Button unlockButton;
         [SerializeField] TMP_Text unlockLabel;
+        [SerializeField] Button collectorUnlockButton;
+        [SerializeField] TMP_Text collectorUnlockLabel;
 
         float refreshTimer;
 
@@ -51,6 +54,7 @@ namespace DuckWash.UI
             backButton.onClick.AddListener(areas.Back);
             if (overviewButton != null) overviewButton.onClick.AddListener(areas.Back);
             unlockButton.onClick.AddListener(() => machines.TryUnlockWasher());
+            collectorUnlockButton.onClick.AddListener(() => machines.TryUnlockCollector());
             foreach (CanvasGroup group in All()) Set(group, 0f);
             Set(backGroup, 0f);
         }
@@ -84,17 +88,31 @@ namespace DuckWash.UI
             bool full = collector.Paused;
             string collectorRate = $"{collector.DucksPerMinute:0.#} ördek/dk";
             plateStatus[0].text = $"CAM {glass.Count}/{glass.Capacity}";
-            plateStatus[1].text = full ? "DOLU" : collectorRate;
+            plateStatus[1].text = !machines.CollectorUnlocked ? $"KİLİTLİ · {MachineUpgrades.CollectorUnlockCost}" : full ? "DOLU" : collectorRate;
             plateStatus[2].text = washer.Unlocked ? $"{washer.DucksPerMinute:0.#} ördek/dk" : $"KİLİTLİ · {MachineUpgrades.WasherUnlockCost}";
 
-            collectorStats.text = $"{collectorRate} • Cam {glass.Count}/{glass.Capacity} • Toplam {collector.Produced:N0}" + (full ? " • <color=#E0457B>DOLU</color>" : "");
+            collectorStats.text = machines.CollectorUnlocked
+                ? $"{collectorRate} • Cam {glass.Count}/{glass.Capacity} • Toplam {collector.Produced:N0}" + (full ? " • <color=#E0457B>DOLU</color>" : "")
+                    + (machines.AutoDeliver ? " • Otomatik" : " • İlk yükseltmede otomatik")
+                : "Kilitli • Açınca ördekleri kendisi getirir";
             washerStats.text = washer.Unlocked
                 ? $"{washer.DucksPerMinute:0.#} ördek/dk • Yıkanıyor {washer.Working} • Sıra {washer.QueueCount}/{washer.QueueCapacity}"
                 : $"Kilitli • Sırada {washer.QueueCount} ördek bekliyor";
 
-            unlockButton.gameObject.SetActive(!washer.Unlocked);
-            unlockButton.interactable = wallet.Coins >= MachineUpgrades.WasherUnlockCost;
-            unlockLabel.text = $"Yıkayıcıyı Aç · {MachineUpgrades.WasherUnlockCost}";
+            ShowUnlock(unlockButton, unlockLabel, machines.WasherUnlocked, machines.DucksMissing(true),
+                MachineUpgrades.WasherUnlockDucks, MachineUpgrades.WasherUnlockCost, "Yıkayıcıyı Aç");
+            ShowUnlock(collectorUnlockButton, collectorUnlockLabel, machines.CollectorUnlocked, machines.DucksMissing(false),
+                MachineUpgrades.CollectorUnlockDucks, MachineUpgrades.CollectorUnlockCost, "Toplayıcıyı Aç");
+        }
+
+        void ShowUnlock(Button button, TMP_Text label, bool unlocked, int ducksMissing, int ducksNeeded, int cost, string action)
+        {
+            button.gameObject.SetActive(!unlocked);
+            if (unlocked) return;
+            button.interactable = ducksMissing == 0 && wallet.Coins >= cost;
+            label.text = ducksMissing > 0
+                ? $"{ducksNeeded} ördek temizle · {ducksNeeded - ducksMissing}/{ducksNeeded}"
+                : $"{action} · {cost}";
         }
 
         System.Collections.Generic.IEnumerable<CanvasGroup> All()

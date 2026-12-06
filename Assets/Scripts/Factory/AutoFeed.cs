@@ -5,22 +5,23 @@ using UnityEngine;
 namespace DuckWash.Factory
 {
     /// <summary>
-    /// Auto-feed items (Kapı Mandalı, Yaylı Kapak, Sürekli Akış): once the tub is empty, the best owned item
-    /// brings the next duck from the glass after its delay. Without one the player taps the glass.
+    /// Brings the next duck from the glass once the tub is empty: after AutoDeliverDelay once the collector has an upgrade,
+    /// or sooner with an auto-feed item (Kapı Mandalı, Yaylı Kapak, Sürekli Akış). Without either the player taps the glass.
     /// </summary>
     public class AutoFeed : MonoBehaviour
     {
         [SerializeField] WashStation station;
         [SerializeField] ItemManager items;
+        [SerializeField] MachineUpgrades machines;
 
         float waitingSince = -1f;
 
-        /// <summary>Shortest delay among owned auto-feed items, or -1 when none is owned.</summary>
+        /// <summary>Shortest delay of the upgraded collector and the owned auto-feed items, or -1 when the player taps.</summary>
         public float Delay
         {
             get
             {
-                float best = -1f;
+                float best = machines.AutoDeliver ? MachineUpgrades.AutoDeliverDelay : -1f;
                 foreach (ItemDefinition item in items.Items)
                     if (item.IsAutoFeed && items.IsOwned(item) && (best < 0f || item.FeedDelay < best)) best = item.FeedDelay;
                 return best;

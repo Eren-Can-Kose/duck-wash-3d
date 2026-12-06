@@ -89,6 +89,7 @@ public static class PacingSimulator
             s.washerSlots = tracks["WasherSlots"].level;
             s.washerValue = tracks["WasherValue"].level;
             s.washerQueue = tracks["WasherQueue"].level;
+            s.collectorUnlocked = true; // 10 ducks + 150 coins: bought within the first minutes, too early to matter here
             s.washerUnlocked = washerUnlocked;
             s.coinsPerDuck = CoinsPerDuck();
             return s;

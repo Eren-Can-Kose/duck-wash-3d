@@ -9,6 +9,7 @@ namespace DuckWash.Factory
     /// <summary>Machine levels and stock, the input of <see cref="FactoryMath.Simulate"/>.</summary>
     public struct FactoryState
     {
+        public bool collectorUnlocked;
         public int collectorSpeed, collectorBatch, glassLevel;
         public bool washerUnlocked;
         public int washerSpeed, washerSlots, washerValue, washerQueue;
@@ -49,7 +50,8 @@ namespace DuckWash.Factory
 
         /// <summary>
         /// Runs the collector and washer for <paramref name="seconds"/> without a player: the collector fills the glass first,
-        /// then the washer queue, and stops while both are full; the washer works its queue (a locked washer only collects a queue).
+        /// then the washer queue, and stops while both are full; the washer works its queue (a locked washer only collects a queue,
+        /// a locked collector brings nothing).
         /// Zero or negative time returns all zeros.
         /// </summary>
         public static FactoryResult Simulate(FactoryState s, double seconds)
@@ -76,7 +78,7 @@ namespace DuckWash.Factory
                 queue -= washed;
                 result.washed += washed;
                 budget -= capacity; // idle capacity is lost, the fraction carries over
-                if (i == ticks) break;
+                if (i == ticks || !s.collectorUnlocked) continue;
 
                 for (int b = 0; b < batch; b++)
                 {

@@ -21,6 +21,7 @@ MonoBehaviour:
   strengthMultiplier: 1
   radiusMultiplier: 1
   feedDelay: 3
+  spinSpeed: 0
   model: {fileID: 0}
   scrubLoop: {fileID: 0}
   hapticInterval: 0.09

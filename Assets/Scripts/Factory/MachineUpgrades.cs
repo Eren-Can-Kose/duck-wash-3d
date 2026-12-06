@@ -7,11 +7,16 @@ namespace DuckWash.Factory
 {
     /// <summary>
     /// The collector and washer upgrades (values come from FactoryMath; the definitions give title, price and max level)
-    /// and the washer's one-time unlock. Saved by GameSave as "machine.&lt;id&gt;".
+    /// and the machines' one-time unlocks: both start locked and open once enough ducks are cleaned and the price is paid.
+    /// Saved by GameSave as "machine.&lt;id&gt;".
     /// </summary>
     public class MachineUpgrades : UpgradeTrack
     {
-        public const int WasherUnlockCost = 500;
+        public const int CollectorUnlockDucks = 10, CollectorUnlockCost = 150;
+        public const int WasherUnlockDucks = 30, WasherUnlockCost = 500;
+
+        /// <summary>Seconds after the tub empties until the next duck comes by itself once the collector is upgraded.</summary>
+        public const float AutoDeliverDelay = 3f;
 
         [Header("Collector")]
         [SerializeField] UpgradeDefinition collectorSpeed;
@@ -29,7 +34,12 @@ namespace DuckWash.Factory
         [SerializeField] WashStation station;
         [SerializeField] GlassStorage glass;
 
+        public bool CollectorUnlocked { get; private set; }
         public bool WasherUnlocked { get; private set; }
+
+        /// <summary>True once the collector has any upgrade: it then brings the next duck into the tub by itself.</summary>
+        public bool AutoDeliver =>
+            CollectorUnlocked && (GetLevel(collectorSpeed) > 0 || GetLevel(collectorBatch) > 0 || GetLevel(glassCapacity) > 0);
 
         public UpgradeDefinition RareChance => rareChance;
         public IEnumerable<UpgradeDefinition> Collector => new[] { collectorSpeed, collectorBatch, glassCapacity, rareChance };
@@ -55,6 +65,7 @@ namespace DuckWash.Factory
         /// <summary>Machine levels and stock for FactoryMath.Simulate.</summary>
         public FactoryState State(int glassCount, int queueCount, int coinsPerDuck) => new FactoryState
         {
+            collectorUnlocked = CollectorUnlocked,
             collectorSpeed = GetLevel(collectorSpeed),
             collectorBatch = GetLevel(collectorBatch),
             glassLevel = GetLevel(glassCapacity),
@@ -70,23 +81,40 @@ namespace DuckWash.Factory
 
         void Start() => Apply();
 
-        public bool TryUnlockWasher()
+        /// <summary>Ducks still to clean before the machine can be bought (0 = only the price is missing).</summary>
+        public int DucksMissing(bool washerMachine) =>
+            Mathf.Max(0, (washerMachine ? WasherUnlockDucks : CollectorUnlockDucks) - station.DucksCleaned);
+
+        public bool TryUnlockCollector()
         {
-            if (WasherUnlocked || !wallet.TrySpend(WasherUnlockCost)) return false;
-            SetWasherUnlocked(true);
+            if (CollectorUnlocked || DucksMissing(false) > 0 || !wallet.TrySpend(CollectorUnlockCost)) return false;
+            SetUnlocked(true, WasherUnlocked);
             return true;
         }
 
-        /// <summary>Restores the saved unlock (existing saves get the washer for free).</summary>
-        public void SetWasherUnlocked(bool unlocked)
+        public bool TryUnlockWasher()
         {
-            WasherUnlocked = unlocked;
+            if (WasherUnlocked || DucksMissing(true) > 0 || !wallet.TrySpend(WasherUnlockCost)) return false;
+            SetUnlocked(CollectorUnlocked, true);
+            return true;
+        }
+
+        /// <summary>Restores the saved unlocks.</summary>
+        public void SetUnlocked(bool collectorUnlocked, bool washerUnlocked)
+        {
+            CollectorUnlocked = collectorUnlocked;
+            WasherUnlocked = washerUnlocked;
             RaiseChanged();
         }
 
-        public override string LockReason(UpgradeDefinition upgrade) =>
-            !WasherUnlocked && System.Array.IndexOf(new[] { washerSpeed, washerSlots, washerValue, washerQueue }, upgrade) >= 0
-                ? "Önce yıkayıcıyı aç." : null;
+        public override string LockReason(UpgradeDefinition upgrade)
+        {
+            if (!CollectorUnlocked && (upgrade == collectorSpeed || upgrade == collectorBatch || upgrade == glassCapacity))
+                return "Önce toplayıcıyı aç.";
+            if (!WasherUnlocked && System.Array.IndexOf(new[] { washerSpeed, washerSlots, washerValue, washerQueue }, upgrade) >= 0)
+                return "Önce yıkayıcıyı aç.";
+            return null;
+        }
 
         public override string Describe(UpgradeDefinition upgrade)
         {

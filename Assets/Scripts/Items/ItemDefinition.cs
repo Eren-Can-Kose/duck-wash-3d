@@ -26,6 +26,10 @@ namespace DuckWash.Items
         [SerializeField, Tooltip("≥ 0: after a hand wash the next duck comes from the glass by itself after this many seconds. -1 = not an auto-feed item.")]
         float feedDelay = -1f;
 
+        [Header("Auto-spin (facilities)")]
+        [SerializeField, Min(0f), Tooltip("> 0: while hand washing the duck turns by itself at this many degrees per second.")]
+        float spinSpeed;
+
         [Header("Visual")]
         [SerializeField, Tooltip("Tools: held at the brush point while scrubbing. Facilities: placed in the scene once owned.")]
         GameObject model;
@@ -47,5 +51,6 @@ namespace DuckWash.Items
         public float HapticInterval => hapticInterval;
         public float FeedDelay => feedDelay;
         public bool IsAutoFeed => feedDelay >= 0f;
+        public float SpinSpeed => spinSpeed;
     }
 }

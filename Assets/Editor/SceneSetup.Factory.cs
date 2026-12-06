@@ -55,7 +55,9 @@ public static partial class SceneSetup
         ItemDefinition springLid = FeedItem("7_SpringLid", "spring_lid", "Yaylı Kapak", "Sıradaki ördek 1 sn sonra gelir.", 25000, 1f);
         ItemDefinition flow = FeedItem("8_Flow", "flow", "Sürekli Akış", "Sıradaki ördek hemen gelir.", 250000, 0f);
         AssetDatabase.SaveAssets();
-        AddItems(items, latch, springLid, flow);
+        ItemDefinition spin = SpinItem("9_Turntable", "turntable", "Döner Tabla", "Elle yıkarken ördek kendi kendine döner, sen sadece fırçala.", 1200, 40f);
+        AssetDatabase.SaveAssets();
+        AddItems(items, latch, springLid, flow, spin);
 
         // ── scene ──
         Camera.main.backgroundColor = new Color(0.984f, 0.937f, 0.953f); // tile background #FBEFF3
@@ -167,6 +169,10 @@ public static partial class SceneSetup
 
         Set(autoFeed, "station", station);
         Set(autoFeed, "items", items);
+        Set(autoFeed, "machines", machines);
+        var autoSpin = Ensure<AutoSpin>(factory);
+        Set(autoSpin, "brush", brush);
+        Set(autoSpin, "items", items);
 
         Set(station, "glass", glass);
         var bso = new SerializedObject(brush);
@@ -268,6 +274,16 @@ public static partial class SceneSetup
         so.FindProperty("feedDelay").floatValue = delay;
         so.ApplyModifiedPropertiesWithoutUndo();
         EditorUtility.SetDirty(item);
+        return item;
+    }
+
+    static ItemDefinition SpinItem(string file, string id, string title, string description, int cost, float degreesPerSecond)
+    {
+        ItemDefinition item = FeedItem(file, id, title, description, cost, -1f);
+        var so = new SerializedObject(item);
+        so.FindProperty("icon").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/Icons/spin.png");
+        so.FindProperty("spinSpeed").floatValue = degreesPerSecond;
+        so.ApplyModifiedPropertiesWithoutUndo();
         return item;
     }
 

@@ -8,6 +8,7 @@ namespace DuckWash.Factory
     /// Brings dirty ducks every interval, a batch at a time: the glass first, then the washer queue.
     /// Every 10th duck put behind the glass is the boss; bosses and secrets only go behind the glass (the player washes them).
     /// When a duck fits nowhere the collector holds it and pauses ("DOLU") until space frees.
+    /// Until it is bought, one duck is always waiting behind the glass for the player instead.
     /// </summary>
     public class CollectorMachine : MonoBehaviour
     {
@@ -28,7 +29,7 @@ namespace DuckWash.Factory
         /// <summary>True while a duck is held because the glass and the washer queue are full.</summary>
         public bool Paused => held != null;
 
-        public float DucksPerMinute => 60f / upgrades.CollectorInterval * upgrades.CollectorBatch;
+        public float DucksPerMinute => upgrades.CollectorUnlocked ? 60f / upgrades.CollectorInterval * upgrades.CollectorBatch : 0f;
 
         /// <summary>0..1 towards the next delivery (for the machine animation).</summary>
         public float Progress => Mathf.Clamp01(timer / upgrades.CollectorInterval);
@@ -57,6 +58,13 @@ namespace DuckWash.Factory
             if (held != null)
             {
                 Place(held);
+                return;
+            }
+
+            if (!upgrades.CollectorUnlocked)
+            {
+                timer = 0f;
+                if (glass.Count == 0) Place(null);
                 return;
             }
 

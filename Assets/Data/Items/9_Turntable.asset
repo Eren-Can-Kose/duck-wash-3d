@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ff5b1241865e3644cb2a5f732006ecdf, type: 3}
+  m_Name: 9_Turntable
+  m_EditorClassIdentifier: Assembly-CSharp::DuckWash.Items.ItemDefinition
+  id: turntable
+  title: "D\xF6ner Tabla"
+  description: "Elle y\u0131karken \xF6rdek kendi kendine d\xF6ner, sen sadece f\u0131r\xE7ala."
+  icon: {fileID: 21300000, guid: 9a770cb748a982545a7571272ccc5fe1, type: 3}
+  kind: 1
+  cost: 1200
+  strengthMultiplier: 1
+  radiusMultiplier: 1
+  feedDelay: -1
+  spinSpeed: 40
+  model: {fileID: 0}
+  scrubLoop: {fileID: 0}
+  hapticInterval: 0.09
