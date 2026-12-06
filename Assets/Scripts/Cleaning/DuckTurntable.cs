@@ -5,7 +5,7 @@ namespace DuckWash.Cleaning
     /// <summary>
     /// Lets the player spin the object to reach every side: horizontal drag turns it around the
     /// world up axis, vertical drag tilts it toward/away from the camera (clamped so it never flips).
-    /// <see cref="Turn"/> and <see cref="AnglesToward"/> let the Döner Tabla item turn it by itself.
+    /// <see cref="Spin"/> lets the Döner Tabla item turn it around any axis, all the way over if needed.
     /// </summary>
     public class DuckTurntable : MonoBehaviour
     {
@@ -13,14 +13,18 @@ namespace DuckWash.Cleaning
         float degreesPerScreen = 360f;
         [SerializeField, Range(0f, 89f)] float maxTilt = 70f;
 
+        Quaternion restRotation;
         Quaternion baseRotation;
         float yaw;
         float tilt;
         Vector3 tiltAxis = Vector3.right;
 
+        /// <summary>The object's own up direction in world space (world up when it rests as placed).</summary>
+        public Vector3 Up => transform.rotation * Quaternion.Inverse(restRotation) * Vector3.up;
+
         void Awake()
         {
-            baseRotation = transform.rotation;
+            restRotation = baseRotation = transform.rotation;
         }
 
         /// <param name="screenDelta">Pointer movement in pixels since the last frame.</param>
@@ -34,26 +38,17 @@ namespace DuckWash.Cleaning
             Apply();
         }
 
-        /// <summary>Turns around the world up axis and tilts toward/away from the camera (tilt stays clamped).</summary>
-        public void Turn(float yawDegrees, float tiltDegrees)
-        {
-            yaw += yawDegrees;
-            tilt = Mathf.Clamp(tilt + tiltDegrees, -maxTilt, maxTilt);
-            Apply();
-        }
-
         /// <summary>
-        /// The turn (x, around the up axis) and then tilt (y) that would move the object's point at
-        /// <paramref name="worldFrom"/> onto the direction of <paramref name="worldTo"/>, in degrees.
+        /// Turns the object around the world axis <paramref name="worldRotation"/> points along, by its length in degrees
+        /// (not clamped). Dragging afterwards carries on from the new pose.
         /// </summary>
-        public Vector2 AnglesToward(Vector3 worldFrom, Vector3 worldTo)
+        public void Spin(Vector3 worldRotation)
         {
-            Vector3 pivot = transform.position;
-            Vector3 from = worldFrom - pivot, to = worldTo - pivot;
-            float yawDelta = Vector3.SignedAngle(Vector3.ProjectOnPlane(from, Vector3.up), Vector3.ProjectOnPlane(to, Vector3.up), Vector3.up);
-            from = Quaternion.AngleAxis(yawDelta, Vector3.up) * from;
-            float tiltDelta = Vector3.SignedAngle(Vector3.ProjectOnPlane(from, tiltAxis), Vector3.ProjectOnPlane(to, tiltAxis), tiltAxis);
-            return new Vector2(yawDelta, tiltDelta);
+            float degrees = worldRotation.magnitude;
+            if (degrees < 1e-6f) return;
+            Quaternion pose = Quaternion.AngleAxis(tilt, tiltAxis) * Quaternion.AngleAxis(yaw, Vector3.up);
+            baseRotation = (Quaternion.Inverse(pose) * Quaternion.AngleAxis(degrees, worldRotation / degrees) * pose * baseRotation).normalized;
+            Apply();
         }
 
         void Apply() =>

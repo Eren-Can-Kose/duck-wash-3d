@@ -1,3 +1,4 @@
+using DuckWash.Items;
 using DuckWash.Ads;
 using DuckWash.Collection;
 using DuckWash.Economy;
@@ -264,6 +265,26 @@ public static partial class HudBuilder
         Anchor(foamLabel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -40f), new Vector2(150f, 40f));
         var foamButton = foamRoot.gameObject.AddComponent<Button>();
         foamButton.targetGraphic = foamImage;
+
+        // Döner Tabla switch: above Köpürt!, shown once the item is owned.
+        RectTransform switchRoot = Rect("TurntableSwitch", bar);
+        Place(switchRoot, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        Button spinButton = FlatButton("Button", switchRoot, new Vector2(200f, 140f), UiPalette.Pink);
+        Anchor((RectTransform)spinButton.transform, new Vector2(1f, 0f), new Vector2(-130f, 560f), new Vector2(200f, 140f));
+        RectTransform spinFace = Face(spinButton);
+        Icon("Icon", spinFace, "spin", 56f, new Vector2(0f, 22f), UiPalette.White);
+        TMP_Text spinLabel = Text("Label", spinFace, "Tabla Açık", 28f, UiPalette.White, bold, TextAlignmentOptions.Center);
+        spinLabel.enableAutoSizing = true;
+        spinLabel.fontSizeMin = 20f;
+        spinLabel.fontSizeMax = 28f;
+        Anchor(spinLabel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -34f), new Vector2(186f, 40f));
+        var spinToggle = EnsureOn<TurntableToggle>(switchRoot.gameObject);
+        var spinSo = new SerializedObject(spinToggle);
+        spinSo.FindProperty("spin").objectReferenceValue = Object.FindAnyObjectByType<AutoSpin>();
+        spinSo.FindProperty("button").objectReferenceValue = spinButton;
+        spinSo.FindProperty("face").objectReferenceValue = spinFace.GetComponent<Image>();
+        spinSo.FindProperty("label").objectReferenceValue = spinLabel;
+        spinSo.ApplyModifiedPropertiesWithoutUndo();
 
         var view = EnsureOn<BoostBar>(hud);
         var so = new SerializedObject(view);

@@ -53,6 +53,9 @@ namespace DuckWash.Cleaning
         /// <summary>True while the finger (or mouse button) is down, whatever the press does.</summary>
         public bool IsHeld => pressed;
 
+        /// <summary>True while a press that began on a surface is down, even when the finger is off it right now.</summary>
+        public bool IsScrubPress => pressed && gesture == Gesture.Scrub;
+
         /// <summary>The surface under the brush on scrubbing frames.</summary>
         public CleanableSurface ScrubSurface { get; private set; }
 
