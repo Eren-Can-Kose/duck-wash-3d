@@ -15,8 +15,8 @@ namespace DuckWash.Items
         [SerializeField] CleaningBrush brush;
         [SerializeField] ItemManager items;
         [SerializeField, Tooltip("Turn speed (degrees per second) while the sponge is on dirt.")] float sweepSpeed = 60f;
-        [SerializeField, Tooltip("Turn speed (degrees per second) while bringing dirt under the sponge.")] float seekSpeed = 180f;
-        [SerializeField, Tooltip("Longest time (seconds) one dirt point is chased before the nearest dirt is searched again.")] float searchInterval = 0.25f;
+        [SerializeField, Tooltip("Turn speed (degrees per second) while bringing dirt under the sponge.")] float seekSpeed = 360f;
+        [SerializeField, Tooltip("Longest time (seconds) one dirt point is chased before the nearest dirt is searched again.")] float searchInterval = 0.125f;
 
         CleanableSurface target;
         Vector3 localDirt;
