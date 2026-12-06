@@ -12,14 +12,6 @@ using UnityEngine.UI;
 /// <summary>HUD sections of the retention bundle (feel, boss, collection, abilities, orders, daily, map, ads).</summary>
 public static partial class HudBuilder
 {
-    static readonly Color Purple300 = Hex(0xD8B4FE);
-    static readonly Color Purple500 = Hex(0xA855F7);
-    static readonly Color Purple700 = Hex(0x7E22CE);
-    static readonly Color Purple950 = Hex(0x3B0764);
-    static readonly Color Emerald300 = Hex(0x6EE7B7);
-    static readonly Color Emerald500 = Hex(0x10B981);
-    static readonly Color Emerald700 = Hex(0x047857);
-    static readonly Color Emerald950 = Hex(0x022C22);
 
     static readonly string[] RetentionSections = { "BeforeAfterCard", "CollectionPanel", "BoostBar", "WelcomeBackPanel", "AdOverlay", "OrderCard", "DailyPanel", "MapPanel" };
 
@@ -36,15 +28,17 @@ public static partial class HudBuilder
 
         BuildBeforeAfter(hud, station);
 
-        Button collectionButton = BottomButton("CollectionButton", bottomBar, "duck", "Koleksiyon", Purple300, Purple500, Purple700, Color.white);
+        Button collectionButton = BottomButton("CollectionButton", bottomBar, "duck", "Koleksiyon");
         BuildCollection(hud, collectionButton);
-        Button dailyButton = BottomButton("DailyButton", bottomBar, "trophy", "Görevler", Emerald300, Emerald500, Emerald700, Color.white);
-        BottomButton("OverviewButton", bottomBar, "home", "Banyo", UiPalette.Sky400, UiPalette.Sky600, UiPalette.Sky700, Color.white);
+        Button dailyButton = BottomButton("DailyButton", bottomBar, "trophy", "Görevler");
+        Button overviewButton = BottomButton("OverviewButton", bottomBar, "home", "Banyo");
+        overviewButton.transform.SetSiblingIndex(0);
         BuildAdOverlay(hud);
         BuildBoostBar(hud);
         BuildWelcomeBack(hud);
         BuildOrderCard(hud);
         BuildDaily(hud, dailyButton);
+        WireBottomNav(hud, bottomBar);
 
         // Modals stay on top of every HUD widget; the welcome-back sheet and the ad overlay above everything.
         foreach (string modal in new[] { "MarketPanel", "CollectionPanel", "HowToPanel", "DailyPanel", "WelcomeBackPanel", "AdOverlay" })
@@ -53,21 +47,20 @@ public static partial class HudBuilder
 
     static void BuildBeforeAfter(GameObject hud, WashStation station)
     {
-        RectTransform card = Panel("BeforeAfterCard", hud.transform, roundRect, Color.white, CardRadius);
+        RectTransform card = Panel("BeforeAfterCard", hud.transform, null, UiPalette.Ink);
         Anchor(card, new Vector2(0.5f, 0f), new Vector2(0f, 420f), new Vector2(640f, 380f));
-        RectTransform fill = Panel("Fill", card, roundRect, Sky50, CardRadius - 8f);
-        Place(fill, Vector2.zero, Vector2.one, new Vector2(8f, 8f), new Vector2(-8f, -8f));
+        Inset("Fill", card, UiPalette.Tile);
 
         RawImage Snapshot(string name, string caption, float x)
         {
-            RectTransform frame = Panel(name, card, roundRect, UiPalette.Sky200, 28f);
+            RectTransform frame = Panel(name, card, null, UiPalette.Ink);
             Anchor(frame, new Vector2(0.5f, 0.5f), new Vector2(x, 24f), new Vector2(280f, 270f));
             RectTransform imageRect = Rect("Image", frame);
-            Place(imageRect, Vector2.zero, Vector2.one, new Vector2(6f, 6f), new Vector2(-6f, -6f));
+            Place(imageRect, Vector2.zero, Vector2.one, new Vector2(RuleWidth, RuleWidth), new Vector2(-RuleWidth, -RuleWidth));
             imageRect.gameObject.AddComponent<RectMask2D>();
             var image = imageRect.gameObject.AddComponent<RawImage>();
             image.raycastTarget = false;
-            TMP_Text label = Text("Caption", card, caption, 36f, UiPalette.Slate800, bold, TextAlignmentOptions.Center);
+            TMP_Text label = Text("Caption", card, caption, 36f, UiPalette.Ink, bold, TextAlignmentOptions.Center);
             Anchor(label.rectTransform, new Vector2(0.5f, 0f), new Vector2(x, 40f), new Vector2(300f, 50f));
             return image;
         }
@@ -90,49 +83,69 @@ public static partial class HudBuilder
 
     // ───────────────────────────── shared modal ─────────────────────────────
 
-    /// <summary>Shop-style bottom sheet: dim backdrop, sky border, header with icon, title, subtitle and ✕.</summary>
+    /// <summary>Full-width sheet resting on the bottom bar over a dim backdrop: ink rule on top, header (icon, title, subtitle, X) ruled below.</summary>
     static RectTransform Modal(GameObject hud, string name, string icon, string title, string subtitle, float height,
         out RectTransform body, out Button close)
     {
-        RectTransform panel = Panel(name, hud.transform, null, WithAlpha(Slate900, 0.6f), 0f);
+        // The dim stops at the bottom bar, which stays usable (BottomNav switches between sheets).
+        RectTransform panel = Panel(name, hud.transform, null, UiPalette.Dim);
         panel.GetComponent<Image>().raycastTarget = true;
-        Place(panel, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        Place(panel, Vector2.zero, Vector2.one, new Vector2(0f, BottomBarHeight - RuleWidth), Vector2.zero);
 
-        RectTransform modal = Panel("Modal", panel, roundRect, UiPalette.Sky200, 56f);
-        modal.anchorMin = modal.anchorMax = new Vector2(0.5f, 0f);
-        modal.pivot = new Vector2(0.5f, 0f);
-        modal.sizeDelta = new Vector2(ModalWidth, height);
-        modal.anchoredPosition = new Vector2(0f, 30f);
-        body = Panel("Body", modal, roundRect, Color.white, 48f);
-        Place(body, Vector2.zero, Vector2.one, new Vector2(8f, 8f), new Vector2(-8f, -8f));
+        body = Panel("Modal", panel, null, UiPalette.White);
+        Place(body, Vector2.zero, new Vector2(1f, 0f), Vector2.zero, new Vector2(0f, height));
+        Rule(body, RectTransform.Edge.Top);
 
-        RectTransform b = body;
-        Icon("Icon", body, icon, 84f, Vector2.zero).rectTransform.Let(r => Anchor(r, new Vector2(0f, 1f), new Vector2(84f, -84f), new Vector2(84f, 84f)));
-        TMP_Text titleText = Text("Title", body, title, 56f, UiPalette.Slate800, bold, TextAlignmentOptions.MidlineLeft);
-        Anchor(titleText.rectTransform, new Vector2(0f, 1f), new Vector2(440f, -64f), new Vector2(560f, 64f));
-        TMP_Text subtitleText = Text("Subtitle", body, subtitle, 30f, Slate400, semiBold, TextAlignmentOptions.MidlineLeft);
-        Anchor(subtitleText.rectTransform, new Vector2(0f, 1f), new Vector2(440f, -112f), new Vector2(560f, 40f));
-        close = CircleButton("CloseButton", body, 90f, UiPalette.Rose500);
-        Anchor((RectTransform)close.transform, new Vector2(1f, 1f), new Vector2(-84f, -84f), new Vector2(90f, 90f));
-        TMP_Text x = Text("X", close.transform, "X", 44f, Color.white, bold, TextAlignmentOptions.Center);
-        Place(x.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-        RectTransform divider = Panel("Divider", b, null, UiPalette.Slate100, 0f);
-        Anchor(divider, new Vector2(0.5f, 1f), new Vector2(0f, -160f), new Vector2(ModalWidth - 80f, 4f));
+        RectTransform header = Panel("Header", body, null, UiPalette.Tile);
+        Place(header, new Vector2(0f, 1f), Vector2.one, new Vector2(0f, -160f), new Vector2(0f, -RuleWidth));
+        Rule(header, RectTransform.Edge.Bottom);
+        Icon("Icon", header, icon, 80f, Vector2.zero).rectTransform.Let(r => Anchor(r, new Vector2(0f, 0.5f), new Vector2(84f, 0f), new Vector2(80f, 80f)));
+        TMP_Text titleText = Text("Title", header, title, 60f, UiPalette.Ink, bold, TextAlignmentOptions.MidlineLeft);
+        titleText.fontStyle = FontStyles.UpperCase;
+        titleText.enableAutoSizing = true;
+        titleText.fontSizeMin = 36f;
+        titleText.fontSizeMax = 60f;
+        Place(titleText.rectTransform, new Vector2(0f, 0.5f), Vector2.one, new Vector2(150f, -6f), new Vector2(-150f, -8f));
+        TMP_Text subtitleText = Text("Subtitle", header, subtitle, 30f, UiPalette.InkSoft, semiBold, TextAlignmentOptions.TopLeft);
+        subtitleText.overflowMode = TextOverflowModes.Ellipsis;
+        Place(subtitleText.rectTransform, Vector2.zero, new Vector2(1f, 0.5f), new Vector2(150f, 8f), new Vector2(-150f, -4f));
+        close = CloseButton(header);
+        Anchor((RectTransform)close.transform, new Vector2(1f, 0.5f), new Vector2(-84f, 0f), new Vector2(96f, 96f));
         return panel;
     }
 
-    /// <summary>Amber info strip under the modal header (like the shop balance row): label left, value right.</summary>
+    /// <summary>Ruled tile strip under the header (like the shop balance row): label left, pink value right.</summary>
     static TMP_Text InfoStrip(RectTransform body, float y, string label, out TMP_Text value)
     {
-        RectTransform strip = Panel("Info", body, roundRect, Amber200, 36f);
+        RectTransform strip = Panel("Info", body, null, UiPalette.Ink);
         Anchor(strip, new Vector2(0.5f, 1f), new Vector2(0f, y), new Vector2(ModalWidth - 80f, 96f));
-        RectTransform fill = Panel("Fill", strip, roundRect, Amber50, 32f);
-        Place(fill, Vector2.zero, Vector2.one, new Vector2(4f, 4f), new Vector2(-4f, -4f));
-        TMP_Text labelText = Text("Label", strip, label, 32f, Amber900, bold, TextAlignmentOptions.MidlineLeft);
+        Inset("Fill", strip, UiPalette.Tile);
+        TMP_Text labelText = Text("Label", strip, label, 32f, UiPalette.Ink, bold, TextAlignmentOptions.MidlineLeft);
+        labelText.fontStyle = FontStyles.UpperCase;
+        labelText.characterSpacing = 4f;
         Place(labelText.rectTransform, Vector2.zero, Vector2.one, new Vector2(32f, 0f), new Vector2(-360f, 0f));
-        value = Text("Value", strip, "", 38f, UiPalette.Amber700, bold, TextAlignmentOptions.MidlineRight);
+        value = Text("Value", strip, "", 42f, UiPalette.Pink, bold, TextAlignmentOptions.MidlineRight);
         Place(value.rectTransform, Vector2.zero, Vector2.one, new Vector2(400f, 0f), new Vector2(-32f, 0f));
         return labelText;
+    }
+
+    /// <summary>Bottom-bar cells and the sheet each one opens; Banyo (no sheet) is active otherwise.</summary>
+    static void WireBottomNav(GameObject hud, Transform bottomBar)
+    {
+        string[] cells = { "OverviewButton", "ShopButton", "CollectionButton", "DailyButton" };
+        string[] panels = { null, "MarketPanel", "CollectionPanel", "DailyPanel" };
+        var faces = new Object[cells.Length];
+        var sheets = new Object[cells.Length];
+        for (int i = 0; i < cells.Length; i++)
+        {
+            faces[i] = bottomBar.Find(cells[i] + "/Face").GetComponent<Image>();
+            sheets[i] = panels[i] != null ? hud.transform.Find(panels[i]).gameObject : null;
+        }
+        var nav = EnsureOn<BottomNav>(bottomBar.gameObject);
+        var so = new SerializedObject(nav);
+        SetArray(so.FindProperty("cells"), faces);
+        SetArray(so.FindProperty("panels"), sheets);
+        so.ApplyModifiedPropertiesWithoutUndo();
     }
 
     static void ModalWire(Component view, GameObject panel, Button open, Button close)
@@ -169,11 +182,11 @@ public static partial class HudBuilder
             desc.rectTransform.offsetMax = new Vector2(-290f, desc.rectTransform.offsetMax.y);
             title.rectTransform.offsetMax = new Vector2(-300f, title.rectTransform.offsetMax.y);
 
-            RectTransform rarity = Panel("Rarity", row, pill, Purple500, 24f);
+            RectTransform rarity = Panel("Rarity", row, null, UiPalette.Pink);
             Anchor(rarity, new Vector2(1f, 1f), new Vector2(-150f, -60f), new Vector2(220f, 52f));
             TMP_Text rarityText = Text("Text", rarity, "Epik", 28f, Color.white, bold, TextAlignmentOptions.Center);
             Place(rarityText.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-            TMP_Text mastery = Text("Mastery", row, "", 28f, UiPalette.Amber700, bold, TextAlignmentOptions.Center);
+            TMP_Text mastery = Text("Mastery", row, "", 28f, UiPalette.Pink, bold, TextAlignmentOptions.Center);
             Anchor(mastery.rectTransform, new Vector2(1f, 1f), new Vector2(-150f, -118f), new Vector2(240f, 44f));
 
             var view = row.gameObject.AddComponent<CollectionRow>();
@@ -203,18 +216,19 @@ public static partial class HudBuilder
 
     static Button SideBoost(string name, Transform parent, Vector2 position, string icon, string label, out TMP_Text labelText)
     {
-        Button button = Button3D(name, parent, new Vector2(170f, 140f), UiPalette.Amber300, UiPalette.Amber500, UiPalette.Amber700, Color.white, 6f);
+        Button button = FlatButton(name, parent, new Vector2(170f, 140f), UiPalette.White);
         Anchor((RectTransform)button.transform, new Vector2(0f, 0f), position, new Vector2(170f, 140f));
         RectTransform face = Face(button);
         Icon("Icon", face, icon, 56f, new Vector2(0f, 22f));
-        labelText = Text("Label", face, label, 28f, UiPalette.Amber950, bold, TextAlignmentOptions.Center);
+        labelText = Text("Label", face, label, 30f, UiPalette.Ink, bold, TextAlignmentOptions.Center);
         labelText.enableAutoSizing = true;
         labelText.fontSizeMin = 20f;
         labelText.fontSizeMax = 28f;
         Anchor(labelText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -34f), new Vector2(156f, 40f));
-        RectTransform tag = Panel("AdTag", face, pill, UiPalette.Sky600, 16f);
-        Anchor(tag, new Vector2(0.5f, 1f), new Vector2(0f, 4f), new Vector2(110f, 34f));
-        TMP_Text tagText = Text("Text", tag, "Reklam", 22f, Color.white, bold, TextAlignmentOptions.Center);
+        RectTransform tag = Panel("AdTag", button.transform, null, UiPalette.Pink);
+        Anchor(tag, new Vector2(0.5f, 1f), new Vector2(0f, 0f), new Vector2(116f, 36f));
+        TMP_Text tagText = Text("Text", tag, "REKLAM", 24f, UiPalette.White, bold, TextAlignmentOptions.Center);
+        tagText.characterSpacing = 4f;
         Place(tagText.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         return button;
     }
@@ -227,22 +241,26 @@ public static partial class HudBuilder
         Button coins = SideBoost("CoinsBoost", bar, new Vector2(115f, 330f), "money_bag", "2x Altın", out TMP_Text coinsLabel);
         Button golden = SideBoost("GoldenBoost", bar, new Vector2(115f, 500f), "clover", "Altın Saat", out TMP_Text goldenLabel);
 
-        // Köpürt!: round button with a radial meter.
-        RectTransform foamRoot = Panel("FoamButton", bar, circle, UiPalette.Sky200, 0f);
+        // Köpürt!: ruled square with a radial aqua meter.
+        RectTransform foamRoot = Panel("FoamButton", bar, null, UiPalette.Ink);
         Anchor(foamRoot, new Vector2(1f, 0f), new Vector2(-130f, 370f), new Vector2(200f, 200f));
         var foamImage = foamRoot.GetComponent<Image>();
         foamImage.raycastTarget = true;
-        RectTransform fillRect = Panel("Meter", foamRoot, circle, UiPalette.Cyan400, 0f);
+        RectTransform fillRect = Panel("Meter", foamRoot, null, UiPalette.Aqua);
         Place(fillRect, Vector2.zero, Vector2.one, new Vector2(6f, 6f), new Vector2(-6f, -6f));
         var fill = fillRect.GetComponent<Image>();
         fill.type = Image.Type.Filled;
         fill.fillMethod = Image.FillMethod.Radial360;
         fill.fillOrigin = (int)Image.Origin360.Top;
         fill.fillClockwise = true;
-        RectTransform inner = Panel("Inner", foamRoot, circle, Color.white, 0f);
+        RectTransform inner = Panel("Inner", foamRoot, null, UiPalette.White);
         Place(inner, Vector2.zero, Vector2.one, new Vector2(22f, 22f), new Vector2(-22f, -22f));
+        Rule(inner, RectTransform.Edge.Top);
+        Rule(inner, RectTransform.Edge.Bottom);
+        Rule(inner, RectTransform.Edge.Left);
+        Rule(inner, RectTransform.Edge.Right);
         Icon("Icon", inner, "bubbles", 70f, new Vector2(0f, 18f));
-        TMP_Text foamLabel = Text("Label", inner, "%0", 30f, UiPalette.Sky700, bold, TextAlignmentOptions.Center);
+        TMP_Text foamLabel = Text("Label", inner, "%0", 30f, UiPalette.Ink, bold, TextAlignmentOptions.Center);
         Anchor(foamLabel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -40f), new Vector2(150f, 40f));
         var foamButton = foamRoot.gameObject.AddComponent<Button>();
         foamButton.targetGraphic = foamImage;
@@ -263,13 +281,14 @@ public static partial class HudBuilder
         so.ApplyModifiedPropertiesWithoutUndo();
     }
 
+    /// <summary>Full-label button: pink (primary) or ink (secondary), white upper-case label.</summary>
     static Button WideButton(string name, Transform parent, Vector2 position, Vector2 size, bool amber, string label)
     {
-        Button button = amber
-            ? Button3D(name, parent, size, UiPalette.Amber300, UiPalette.Amber500, UiPalette.Amber700, Color.white, 8f)
-            : Button3D(name, parent, size, UiPalette.Sky400, UiPalette.Sky600, UiPalette.Sky700, Color.white, 8f);
+        Button button = FlatButton(name, parent, size, amber ? UiPalette.Pink : UiPalette.Ink);
         Anchor((RectTransform)button.transform, new Vector2(0.5f, 0f), position, size);
-        TMP_Text text = Text("Label", Face(button), label, 42f, amber ? UiPalette.Amber950 : Color.white, bold, TextAlignmentOptions.Center);
+        TMP_Text text = Text("Label", Face(button), label, 44f, UiPalette.White, bold, TextAlignmentOptions.Center);
+        text.fontStyle = FontStyles.UpperCase;
+        text.characterSpacing = 4f;
         text.enableAutoSizing = true;
         text.fontSizeMin = 24f;
         text.fontSizeMax = 42f;
@@ -280,10 +299,10 @@ public static partial class HudBuilder
     static void BuildWelcomeBack(GameObject hud)
     {
         RectTransform panel = Modal(hud, "WelcomeBackPanel", "robot", "Tekrar Hoş Geldin!", "Sen yokken de kazandın", 900f, out RectTransform body, out Button close);
-        TMP_Text text = Text("Body", body, "", 36f, UiPalette.Slate500, semiBold, TextAlignmentOptions.Center);
+        TMP_Text text = Text("Body", body, "", 36f, UiPalette.InkSoft, semiBold, TextAlignmentOptions.Center);
         text.textWrappingMode = TextWrappingModes.Normal;
         Anchor(text.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -260f), new Vector2(ModalWidth - 140f, 140f));
-        TMP_Text amount = Text("Amount", body, "+0", 96f, UiPalette.Amber700, bold, TextAlignmentOptions.MidlineRight);
+        TMP_Text amount = Text("Amount", body, "+0", 96f, UiPalette.Pink, bold, TextAlignmentOptions.MidlineRight);
         Anchor(amount.rectTransform, new Vector2(0.5f, 1f), new Vector2(-70f, -420f), new Vector2(500f, 130f));
         Icon("Coin", body, "coin", 96f, Vector2.zero).rectTransform.Let(r => Anchor(r, new Vector2(0.5f, 1f), new Vector2(250f, -420f), new Vector2(96f, 96f)));
         Button collect = WideButton("CollectButton", body, new Vector2(-240f, 120f), new Vector2(440f, 150f), false, "Topla");
@@ -305,7 +324,7 @@ public static partial class HudBuilder
 
     static void BuildAdOverlay(GameObject hud)
     {
-        RectTransform overlay = Panel("AdOverlay", hud.transform, null, new Color(0.02f, 0.03f, 0.08f, 0.94f), 0f);
+        RectTransform overlay = Panel("AdOverlay", hud.transform, null, new Color(0.02f, 0.03f, 0.08f, 0.94f));
         overlay.GetComponent<Image>().raycastTarget = true;
         Place(overlay, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         TMP_Text text = Text("Text", overlay, "Reklam (test)", 56f, Color.white, bold, TextAlignmentOptions.Center);
@@ -325,24 +344,23 @@ public static partial class HudBuilder
 
     static void BuildOrderCard(GameObject hud)
     {
-        RectTransform card = Panel("OrderCard", hud.transform, roundRect, White85, 36f);
-        Anchor(card, new Vector2(0.5f, 1f), new Vector2(0f, -400f), new Vector2(1000f, 96f));
+        RectTransform card = Panel("OrderCard", hud.transform, null, UiPalette.Ink);
+        Place(card, new Vector2(0f, 1f), Vector2.one, new Vector2(24f, -TopBarHeight - GoalBarHeight - 280f), new Vector2(-24f, -TopBarHeight - GoalBarHeight - 166f));
+        Inset("Fill", card, UiPalette.White);
         Icon("Icon", card, "money_bag", 52f, Vector2.zero).rectTransform.Let(r => Anchor(r, new Vector2(0f, 0.5f), new Vector2(54f, 4f), new Vector2(52f, 52f)));
-        TMP_Text description = Text("Description", card, "Sipariş: 12 ördek yıka", 30f, UiPalette.Slate800, bold, TextAlignmentOptions.MidlineLeft);
+        TMP_Text description = Text("Description", card, "Sipariş: 12 ördek yıka", 30f, UiPalette.Ink, bold, TextAlignmentOptions.MidlineLeft);
         description.enableAutoSizing = true;
         description.fontSizeMin = 22f;
         description.fontSizeMax = 30f;
         Place(description.rectTransform, new Vector2(0f, 0.35f), new Vector2(1f, 1f), new Vector2(96f, 0f), new Vector2(-330f, -6f));
-        TMP_Text progress = Text("Progress", card, "0/12", 28f, UiPalette.Sky600, bold, TextAlignmentOptions.MidlineRight);
+        TMP_Text progress = Text("Progress", card, "0/12", 28f, UiPalette.Pink, bold, TextAlignmentOptions.MidlineRight);
         Place(progress.rectTransform, new Vector2(0f, 0.35f), new Vector2(1f, 1f), new Vector2(0f, 0f), new Vector2(-220f, -6f));
-        TMP_Text reward = Text("Reward", card, "+0", 32f, UiPalette.Amber700, bold, TextAlignmentOptions.MidlineRight);
+        TMP_Text reward = Text("Reward", card, "+0", 32f, UiPalette.Pink, bold, TextAlignmentOptions.MidlineRight);
         Place(reward.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(-200f, 0f), new Vector2(-82f, 0f));
         Icon("Coin", card, "coin", 48f, Vector2.zero).rectTransform.Let(r => Anchor(r, new Vector2(1f, 0.5f), new Vector2(-50f, 0f), new Vector2(48f, 48f)));
 
-        RectTransform bar = Panel("Bar", card, pill, Slate200, 10f);
-        Place(bar, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(96f, 14f), new Vector2(-220f, 32f));
-        RectTransform fill = Panel("Fill", bar, pill, UiPalette.Emerald400, 8f);
-        Place(fill, Vector2.zero, new Vector2(0f, 1f), new Vector2(3f, 3f), new Vector2(-3f, -3f));
+        RectTransform fill = StripeBar(card, "Bar", out RectTransform bar);
+        Place(bar, Vector2.zero, new Vector2(1f, 0f), new Vector2(96f, 16f), new Vector2(-220f, 42f));
 
         var view = EnsureOn<OrderCard>(hud);
         var so = new SerializedObject(view);
@@ -370,12 +388,13 @@ public static partial class HudBuilder
         var rewards = new Object[7];
         for (int i = 0; i < 7; i++)
         {
-            RectTransform tile = Panel("Day" + i, body, roundRect, Color.white, 24f);
-            Anchor(tile, new Vector2(0.5f, 1f), new Vector2((i - 3) * 136f, -400f), new Vector2(128f, 170f));
-            TMP_Text dayLabel = Text("Label", tile, $"{i + 1}. Gün", 24f, UiPalette.Slate800, bold, TextAlignmentOptions.Center);
+            RectTransform frame = Panel("Day" + i, body, null, UiPalette.Ink);
+            Anchor(frame, new Vector2(0.5f, 1f), new Vector2((i - 3) * (136f - RuleWidth), -400f), new Vector2(136f, 170f));
+            RectTransform tile = Inset("Tile", frame, UiPalette.White);
+            TMP_Text dayLabel = Text("Label", tile, $"{i + 1}. Gün", 24f, UiPalette.Ink, bold, TextAlignmentOptions.Center);
             Anchor(dayLabel.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -22f), new Vector2(124f, 34f));
             Icon("Coin", tile, i == 6 ? "crown" : "coin", 48f, new Vector2(0f, 6f));
-            TMP_Text reward = Text("Reward", tile, "0", 22f, UiPalette.Amber700, bold, TextAlignmentOptions.Center);
+            TMP_Text reward = Text("Reward", tile, "0", 22f, UiPalette.Ink, bold, TextAlignmentOptions.Center);
             reward.enableAutoSizing = true;
             reward.fontSizeMin = 14f;
             reward.fontSizeMax = 22f;
@@ -415,11 +434,8 @@ public static partial class HudBuilder
             labels[i] = label;
         }
 
-        // Red dot on the bottom-bar button.
-        RectTransform badge = Panel("Badge", Face(openButton), circle, Color.white, 0f);
-        Anchor(badge, new Vector2(1f, 1f), new Vector2(-6f, -6f), new Vector2(44f, 44f));
-        RectTransform dot = Panel("Dot", badge, circle, UiPalette.Rose500, 0f);
-        Place(dot, Vector2.zero, Vector2.one, new Vector2(6f, 6f), new Vector2(-6f, -6f));
+        // Pink square on the bottom-bar cell.
+        RectTransform badge = Badge(Face(openButton), out _);
 
         var view = EnsureOn<DailyPanel>(hud);
         ModalWire(view, panel.gameObject, openButton, close);
@@ -451,7 +467,7 @@ public static partial class HudBuilder
         foreach (DuckWash.Cosmetics.CosmeticDefinition cosmetic in manager.Cosmetics)
         {
             RectTransform row = Row("Row_" + cosmetic.Id, list, out Image icon, out TMP_Text title, out TMP_Text desc);
-            icon.sprite = circle;
+            icon.sprite = null;
             icon.rectTransform.sizeDelta = new Vector2(84f, 84f);
             Button action = ActionButton(row, "Satın Al", out TMP_Text label, out GameObject price, out TMP_Text cost);
             var view = row.gameObject.AddComponent<CosmeticRow>();

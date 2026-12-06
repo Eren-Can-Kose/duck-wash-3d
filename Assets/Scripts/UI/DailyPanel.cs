@@ -31,9 +31,9 @@ namespace DuckWash.UI
         [SerializeField] Button[] questButtons;
         [SerializeField] TMP_Text[] questLabels;
 
-        static readonly Color PastColor = new Color32(0xA7, 0xF3, 0xD0, 255);
-        static readonly Color TodayColor = new Color32(0xFC, 0xD3, 0x4D, 255);
-        static readonly Color FutureColor = new Color32(0xF1, 0xF5, 0xF9, 255);
+        static readonly Color PastColor = UiPalette.Tile;
+        static readonly Color TodayColor = UiPalette.Pink;
+        static readonly Color FutureColor = UiPalette.White;
 
         protected override void Awake()
         {
@@ -84,7 +84,7 @@ namespace DuckWash.UI
             for (int i = 0; i < questTitles.Length && i < quests.Quests.Count; i++)
             {
                 Quest quest = quests.Quests[i];
-                questTitles[i].text = (quest.Weekly ? "<color=#A855F7>Haftalık:</color> " : "") + quest.Description;
+                questTitles[i].text = (quest.Weekly ? "<color=#E0457B>Haftalık:</color> " : "") + quest.Description;
                 questProgress[i].text = $"{Mathf.Min(quests.Progress(i), quest.Target):N0}/{quest.Target:N0} • Ödül +{quests.Reward(i):N0}";
                 bool claimed = quests.IsClaimed(i);
                 questButtons[i].interactable = quests.IsDone(i) && !claimed;

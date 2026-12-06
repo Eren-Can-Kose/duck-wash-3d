@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: ae5d21c32d7e7404485ddcac905494b2
+guid: 48b2cbc2169bfcf468a86ec8cce4a7cf
 TrueTypeFontImporter:
   externalObjects: {}
   serializedVersion: 4
@@ -9,7 +9,7 @@ TrueTypeFontImporter:
   characterPadding: 1
   includeFontData: 1
   fontNames:
-  - Fredoka
+  - Barlow Condensed
   fallbackFontReferences: []
   customCharacters: 
   fontRenderingMode: 0

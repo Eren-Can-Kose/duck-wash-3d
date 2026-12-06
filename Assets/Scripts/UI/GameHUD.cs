@@ -88,13 +88,13 @@ namespace DuckWash.UI
 
         void OnDuckArrived(DuckType type)
         {
-            string multiplier = $"<color=#B45309>×{type.RewardMultiplier:0.#}</color>";
+            string multiplier = $"<color=#E0457B>×{type.RewardMultiplier:0.#}</color>";
             if (type.IsBoss) ShowBanner("BOSS GELDİ!", $"{type.Title} {multiplier}");
             else if (type.IsSecret) ShowBanner("GİZLİ ÖRDEK!", $"{type.Title} {multiplier}");
             else if (type.IsRare) ShowBanner("NADİR ÖRDEK!", $"{type.Title} {multiplier}");
         }
 
-        void OnPerfectWash(int bonus) => ShowBanner("KUSURSUZ!", $"Hızlı yıkama bonusu <color=#B45309>+{bonus:N0}</color>");
+        void OnPerfectWash(int bonus) => ShowBanner("KUSURSUZ!", $"Hızlı yıkama bonusu <color=#E0457B>+{bonus:N0}</color>");
 
         /// <summary>Shows the banner card (title + line) briefly; a newer banner replaces an older one.</summary>
         public void ShowBanner(string title, string text)
@@ -233,7 +233,7 @@ namespace DuckWash.UI
         void SetCoinText(int coins)
         {
             shownReward = station.CurrentReward;
-            coinText.text = $"{coins:N0} <size=70%><color=#451A03B3>(+{shownReward:N0})</color></size>";
+            coinText.text = $"{coins:N0} <size=70%><color=#3A223099>(+{shownReward:N0})</color></size>";
         }
     }
 }

@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: e5d51d61b5f0dfe47b15a8d4bcc19730
+guid: 7324f393808dbd74484964477b788baa
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -5858950974389848705
-    second: GradientV_0
+      213: -4627874047666434002
+    second: machine_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -48,7 +48,7 @@ TextureImporter:
   compressionQuality: 50
   spriteMode: 1
   spriteExtrude: 1
-  spriteMeshType: 0
+  spriteMeshType: 1
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
   spritePixelsToUnits: 100
@@ -128,13 +128,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: GradientV_0
+      name: machine_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 4
-        height: 64
+        width: 128
+        height: 128
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -143,8 +143,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: f75701f7123d0bea0800000000000000
-      internalID: -5858950974389848705
+      spriteID: e20d79bb21d76cfb0800000000000000
+      internalID: -4627874047666434002
       vertices: []
       indices: 
       edges: []

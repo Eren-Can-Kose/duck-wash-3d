@@ -35,6 +35,6 @@ namespace DuckWash.UI
             progressFill.anchorMax = new Vector2(orders.Target > 0 ? (float)orders.Progress / orders.Target : 0f, 1f);
         }
 
-        void OnCompleted(int reward) => hud.ShowBanner("SİPARİŞ TAMAM!", $"Ödül <color=#B45309>+{reward:N0}</color>");
+        void OnCompleted(int reward) => hud.ShowBanner("SİPARİŞ TAMAM!", $"Ödül <color=#E0457B>+{reward:N0}</color>");
     }
 }

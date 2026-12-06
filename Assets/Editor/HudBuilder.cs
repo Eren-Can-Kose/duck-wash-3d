@@ -9,7 +9,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Builds the restyled UI under the "HUD" canvas in Game.unity (Duck Wash/Build UI).
+/// Builds the UI (direction A, "bathroom tile": flat fills, ink rules, white and pink) under the "HUD" canvas in Game.unity (Duck Wash/Build UI).
 /// Each section it owns is destroyed and recreated, so running it again gives the same hierarchy.
 /// Sibling order: HUD widgets, machine panels, coin popup template, modals (how-to is opened from the overview header).
 /// </summary>
@@ -17,21 +17,17 @@ public static partial class HudBuilder
 {
     const string IconDir = "Assets/UI/Icons/";
     const string SpriteDir = "Assets/UI/Sprites/";
-    const string BoldFontPath = "Assets/UI/Fonts/Fredoka-Bold SDF.asset";
-    const string SemiBoldFontPath = "Assets/UI/Fonts/Fredoka-SemiBold SDF.asset";
-    const string PopupMaterialPath = "Assets/UI/Fonts/Fredoka-Bold SDF Popup.mat";
+    const string FontDir = "Assets/UI/Fonts/";
+    const string BoldFont = "BarlowCondensed-ExtraBold";
+    const string SemiBoldFont = "BarlowCondensed-SemiBold";
+    /// <summary>Every glyph the UI may show: ASCII, Turkish letters and the few symbols the texts use.</summary>
+    const string FontCharacters = "ÇĞİÖŞÜçğıöşüâîû•×·…–—‘’“”°₺%";
 
-    const float SideMargin = 40f;
-    const float CardRadius = 44f;   // rounded-2xl at 1080 px wide
-    const float DepthOffset = 12f;
-
-    // Prototype shades used only here.
-    static readonly Color Slate200 = Hex(0xE2E8F0);
-    static readonly Color Slate400 = Hex(0x94A3B8);
-    static readonly Color Slate700 = Hex(0x334155);
-    static readonly Color Slate900 = Hex(0x0F172A);
-    static readonly Color Amber400 = Hex(0xFBBF24);
-    static readonly Color White85 = new Color(1f, 1f, 1f, 0.85f);
+    /// <summary>The ink rule around cells, sheets and buttons (2 px in the mockup at its 360 px width).</summary>
+    const float RuleWidth = 6f;
+    const float TopBarHeight = 150f;
+    const float GoalBarHeight = 34f;
+    const float BottomBarHeight = 170f;
 
     static readonly string[] OwnedHudSections =
     {
@@ -41,7 +37,7 @@ public static partial class HudBuilder
     };
 
     static TMP_FontAsset bold, semiBold;
-    static Sprite roundRect, pill, circle;
+    static Sprite stripe;
 
     [MenuItem("Duck Wash/Build UI")]
     public static void BuildUI()
@@ -73,11 +69,40 @@ public static partial class HudBuilder
 
     static void LoadAssets()
     {
-        bold = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(BoldFontPath);
-        semiBold = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(SemiBoldFontPath);
-        roundRect = AssetDatabase.LoadAssetAtPath<Sprite>(SpriteDir + "RoundRect.png");
-        pill = AssetDatabase.LoadAssetAtPath<Sprite>(SpriteDir + "Pill.png");
-        circle = AssetDatabase.LoadAssetAtPath<Sprite>(SpriteDir + "Circle.png");
+        bold = FontAsset(BoldFont);
+        semiBold = FontAsset(SemiBoldFont);
+        stripe = AssetDatabase.LoadAssetAtPath<Sprite>(SpriteDir + "Stripe.png");
+        if (stripe == null)
+        {
+            UiSpriteGenerator.Generate();
+            stripe = AssetDatabase.LoadAssetAtPath<Sprite>(SpriteDir + "Stripe.png");
+        }
+    }
+
+    /// <summary>The TMP SDF asset for a Barlow Condensed weight, made from its .ttf (static atlas) when missing.</summary>
+    static TMP_FontAsset FontAsset(string name)
+    {
+        string path = FontDir + name + " SDF.asset";
+        var asset = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(path);
+        if (asset != null) return asset;
+
+        var font = AssetDatabase.LoadAssetAtPath<Font>(FontDir + name + ".ttf");
+        asset = TMP_FontAsset.CreateFontAsset(font, 90, 9, UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA, 1024, 1024,
+            AtlasPopulationMode.Dynamic, true);
+        var characters = new System.Text.StringBuilder(FontCharacters);
+        for (char c = ' '; c <= '~'; c++) characters.Append(c);
+        if (!asset.TryAddCharacters(characters.ToString(), out string missing) && !string.IsNullOrEmpty(missing))
+            Debug.LogWarning($"HudBuilder: {name} has no glyph for \"{missing}\".");
+        asset.atlasPopulationMode = AtlasPopulationMode.Static;
+        asset.name = name + " SDF";
+        AssetDatabase.CreateAsset(asset, path);
+        asset.atlasTexture.name = name + " Atlas";
+        asset.material.name = name + " Material";
+        AssetDatabase.AddObjectToAsset(asset.atlasTexture, asset);
+        AssetDatabase.AddObjectToAsset(asset.material, asset);
+        EditorUtility.SetDirty(asset);
+        AssetDatabase.SaveAssets();
+        return asset;
     }
 
     static void ConfigureCanvas(GameObject hud)
@@ -100,143 +125,100 @@ public static partial class HudBuilder
         var hudSo = new SerializedObject(gameHud);
         var wallet = hudSo.FindProperty("wallet").objectReferenceValue as Wallet;
 
-        // Top bar: home button | duck label (flex) | coin pill
-        RectTransform topBar = Rect("TopBar", root);
-        topBar.anchorMin = new Vector2(0f, 1f);
-        topBar.anchorMax = new Vector2(1f, 1f);
-        topBar.pivot = new Vector2(0.5f, 0.5f);
-        topBar.offsetMin = new Vector2(SideMargin, 0f);
-        topBar.offsetMax = new Vector2(-SideMargin, 0f);
-        topBar.sizeDelta = new Vector2(topBar.sizeDelta.x, 130f);
-        topBar.anchoredPosition = new Vector2(0f, -110f);
+        // Top strip: equal ruled cells — back | coins | duck/area | goal (the goal cell is added by BuildGoal).
+        RectTransform topBar = Panel("TopBar", root, null, UiPalette.White);
+        Place(topBar, new Vector2(0f, 1f), Vector2.one, new Vector2(0f, -TopBarHeight), Vector2.zero);
+        Rule(topBar, RectTransform.Edge.Bottom);
         var row = topBar.gameObject.AddComponent<HorizontalLayoutGroup>();
-        row.spacing = 20f;
-        row.childAlignment = TextAnchor.MiddleCenter;
+        row.padding = new RectOffset(0, 0, 0, (int)RuleWidth);
         row.childControlWidth = row.childControlHeight = true;
-        row.childForceExpandWidth = row.childForceExpandHeight = false;
+        row.childForceExpandWidth = false;
+        row.childForceExpandHeight = true;
 
-        Button home = Button3D("HomeButton", topBar, new Vector2(130f, 130f),
-            Color.white, UiPalette.Slate100, Slate400, UiPalette.Sky200, 7f);
-        Icon("Icon", Face(home), "home", 72f, Vector2.zero);
-        Layout(home.gameObject, 130f, 130f, 0f);
+        Button home = FlatButton("HomeButton", topBar, new Vector2(TopBarHeight, TopBarHeight), UiPalette.White, false);
+        Icon("Icon", Face(home), "back", 64f, Vector2.zero);
+        Rule((RectTransform)home.transform, RectTransform.Edge.Right);
+        Layout(home.gameObject, TopBarHeight, -1f, 0f);
 
-        RectTransform duckLabel = Panel("DuckLabel", topBar, roundRect, White85, CardRadius);
-        Layout(duckLabel.gameObject, -1f, 130f, 1f).minWidth = 200f;
-        TMP_Text stage = Text("Stage", duckLabel, "Ördek #1", 30f, UiPalette.Sky600, bold, TextAlignmentOptions.Center);
-        stage.fontStyle = FontStyles.UpperCase;
-        stage.characterSpacing = 6f;
-        Place(stage.rectTransform, new Vector2(0f, 0.5f), new Vector2(1f, 1f), new Vector2(20f, -4f), new Vector2(-20f, -8f));
-        TMP_Text title = Text("Title", duckLabel, "Klasik Sarı Ördek", 40f, UiPalette.Slate800, bold, TextAlignmentOptions.Center);
-        title.overflowMode = TextOverflowModes.Ellipsis;
-        Place(title.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0.5f), new Vector2(20f, 10f), new Vector2(-20f, 4f));
+        TMP_Text coins = Cell(topBar, "CoinCell", "ALTIN", out _);
+        coins.text = "0 <size=70%>(+10)</size>";
+        TMP_Text title = Cell(topBar, "DuckLabel", "ÖRDEK #1", out TMP_Text stage);
+        title.text = "Klasik Sarı Ördek";
 
-        RectTransform coinPill = Panel("CoinPill", topBar, roundRect, Color.white, CardRadius);
-        Layout(coinPill.gameObject, -1f, 120f, 0f);
-        RectTransform coinFill = Panel("Fill", coinPill, roundRect, Amber400, CardRadius - 8f);
-        Place(coinFill, Vector2.zero, Vector2.one, new Vector2(8f, 8f), new Vector2(-8f, -8f));
-        coinFill.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
-        var coinRow = coinPill.gameObject.AddComponent<HorizontalLayoutGroup>();
-        coinRow.padding = new RectOffset(32, 36, 8, 8);
-        coinRow.spacing = 12f;
-        coinRow.childAlignment = TextAnchor.MiddleCenter;
-        coinRow.childControlWidth = coinRow.childControlHeight = true;
-        coinRow.childForceExpandWidth = coinRow.childForceExpandHeight = false;
-        Image coinIcon = Icon("Icon", coinPill, "coin", 64f, Vector2.zero);
-        Layout(coinIcon.gameObject, 64f, 64f, 0f);
-        TMP_Text coins = Text("CoinText", coinPill, "0 <size=70%>(+10)</size>", 52f, UiPalette.Amber950, bold, TextAlignmentOptions.Center);
+        // Progress card (hand area): ruled white card under the goal bar.
+        RectTransform card = Panel("ProgressCard", root, null, UiPalette.Ink);
+        Place(card, new Vector2(0f, 1f), Vector2.one, new Vector2(24f, -TopBarHeight - GoalBarHeight - 150f), new Vector2(-24f, -TopBarHeight - GoalBarHeight - 24f));
+        RectTransform cardFill = Inset("Fill", card, UiPalette.White);
+        Image bubbles = Icon("Icon", cardFill, "bubbles", 44f, Vector2.zero);
+        Anchor(bubbles.rectTransform, new Vector2(0f, 1f), new Vector2(46f, -34f), new Vector2(44f, 44f));
+        TMP_Text label = Text("Label", cardFill, "TEMİZLİK ORANI · HEDEF %85", 32f, UiPalette.Ink, bold, TextAlignmentOptions.MidlineLeft);
+        label.characterSpacing = 4f;
+        Place(label.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(84f, -60f), new Vector2(-200f, -8f));
+        TMP_Text percent = Text("Percent", cardFill, "%0", 40f, UiPalette.Pink, bold, TextAlignmentOptions.MidlineRight);
+        Place(percent.rectTransform, new Vector2(1f, 1f), Vector2.one, new Vector2(-200f, -60f), new Vector2(-24f, -8f));
+        RectTransform fill = StripeBar(cardFill, "Bar", out RectTransform bar);
+        Place(bar, Vector2.zero, new Vector2(1f, 0f), new Vector2(24f, 18f), new Vector2(-24f, 54f));
 
-        // Progress card
-        RectTransform card = Panel("ProgressCard", root, roundRect, White85, CardRadius);
-        Anchor(card, new Vector2(0.5f, 1f), new Vector2(0f, -270f), new Vector2(1000f, 120f));
-        Image bubbles = Icon("Icon", card, "bubbles", 40f, Vector2.zero);
-        Anchor(bubbles.rectTransform, new Vector2(0f, 1f), new Vector2(50f, -34f), new Vector2(40f, 40f));
-        TMP_Text label = Text("Label", card, "Temizlik Oranı (Hedef: %85)", 30f, Slate700, bold, TextAlignmentOptions.MidlineLeft);
-        Anchor(label.rectTransform, new Vector2(0f, 1f), new Vector2(390f, -34f), new Vector2(600f, 44f));
-        TMP_Text percent = Text("Percent", card, "%0", 34f, UiPalette.Sky600, bold, TextAlignmentOptions.MidlineRight);
-        Anchor(percent.rectTransform, new Vector2(1f, 1f), new Vector2(-120f, -34f), new Vector2(180f, 44f));
-
-        RectTransform bar = Panel("Bar", card, pill, Slate200, 18f);
-        bar.anchorMin = bar.anchorMax = new Vector2(0.5f, 0f);
-        bar.pivot = new Vector2(0.5f, 0f);
-        bar.sizeDelta = new Vector2(960f, 36f);
-        bar.anchoredPosition = new Vector2(0f, 20f);
-        RectTransform fillArea = Rect("FillArea", bar);
-        Place(fillArea, Vector2.zero, Vector2.one, new Vector2(6f, 6f), new Vector2(-6f, -6f));
-        RectTransform fill = Panel("Fill", fillArea, pill, Color.white, 12f);
-        Place(fill, Vector2.zero, new Vector2(0f, 1f), Vector2.zero, Vector2.zero);
-        fill.gameObject.AddComponent<UiGradient>().Set(UiGradient.Direction.Horizontal, UiPalette.Sky400, UiPalette.Cyan400, UiPalette.Emerald400);
-
-        // Controls hint (dark pill above the bottom bar)
-        RectTransform hint = Panel("ControlsHint", root, pill, Color.white, 40f);
+        // Controls hint: ink strip above the bottom bar.
+        RectTransform hint = Panel("ControlsHint", root, null, UiPalette.Ink);
         hint.anchorMin = hint.anchorMax = new Vector2(0.5f, 0f);
         hint.pivot = new Vector2(0.5f, 0f);
-        hint.anchoredPosition = new Vector2(0f, 280f);
-        RectTransform hintFill = Panel("Fill", hint, pill, new Color(Slate900.r, Slate900.g, Slate900.b, 0.88f), 35f);
-        Place(hintFill, Vector2.zero, Vector2.one, new Vector2(5f, 5f), new Vector2(-5f, -5f));
-        hintFill.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+        hint.anchoredPosition = new Vector2(0f, BottomBarHeight + 110f);
         var hintRow = hint.gameObject.AddComponent<HorizontalLayoutGroup>();
-        hintRow.padding = new RectOffset(36, 40, 18, 18);
-        hintRow.spacing = 12f;
+        hintRow.padding = new RectOffset(32, 36, 16, 16);
+        hintRow.spacing = 14f;
         hintRow.childAlignment = TextAnchor.MiddleCenter;
         hintRow.childControlWidth = hintRow.childControlHeight = true;
         hintRow.childForceExpandWidth = hintRow.childForceExpandHeight = false;
         var hintFit = hint.gameObject.AddComponent<ContentSizeFitter>();
         hintFit.horizontalFit = hintFit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-        Image pointer = Icon("Icon", hint, "point_up", 44f, Vector2.zero);
+        Image pointer = Icon("Icon", hint, "point_up", 44f, Vector2.zero, UiPalette.White);
         Layout(pointer.gameObject, 44f, 44f, 0f);
-        Text("Text", hint, "Ördeği sürterek temizle, boşlukta sürükleyip döndür!", 30f, Color.white, bold, TextAlignmentOptions.Center);
+        Text("Text", hint, "Ördeği sürterek temizle, boşlukta sürükleyip döndür!", 32f, UiPalette.White, semiBold, TextAlignmentOptions.Center);
 
-        // Bottom bar: 4-column grid — Dükkan, Koleksiyon, Görevler, Banyo (the last three are added by BuildRetention).
-        RectTransform bottomBar = Rect("BottomBar", root);
-        bottomBar.anchorMin = bottomBar.anchorMax = new Vector2(0.5f, 0f);
-        bottomBar.pivot = new Vector2(0.5f, 0f);
-        bottomBar.sizeDelta = new Vector2(4f * BottomCell + 3f * 20f, 170f);
-        bottomBar.anchoredPosition = new Vector2(0f, 60f);
-        var grid = bottomBar.gameObject.AddComponent<GridLayoutGroup>();
-        grid.cellSize = new Vector2(BottomCell, 170f);
-        grid.spacing = new Vector2(20f, 0f);
-        grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-        grid.constraintCount = 4;
-        grid.childAlignment = TextAnchor.UpperLeft;
+        // Bottom bar: four equal ruled cells — Banyo, Dükkan, Koleksiyon, Görevler (BuildRetention adds three and orders them).
+        RectTransform bottomBar = Panel("BottomBar", root, null, UiPalette.White);
+        Place(bottomBar, Vector2.zero, new Vector2(1f, 0f), Vector2.zero, new Vector2(0f, BottomBarHeight));
+        bottomBar.GetComponent<Image>().raycastTarget = true;
+        Rule(bottomBar, RectTransform.Edge.Top);
+        var cells = bottomBar.gameObject.AddComponent<HorizontalLayoutGroup>();
+        cells.padding = new RectOffset(0, 0, (int)RuleWidth, 0);
+        cells.childControlWidth = cells.childControlHeight = true;
+        cells.childForceExpandWidth = cells.childForceExpandHeight = true;
 
-        Button shop = BottomButton("ShopButton", bottomBar, "cart", "Dükkan", UiPalette.Amber300, UiPalette.Amber500, UiPalette.Amber700, UiPalette.Amber950);
-        RectTransform shopFace = Face(shop);
-
-        RectTransform badge = Panel("Badge", shopFace, circle, Color.white, 0f);
-        Anchor(badge, new Vector2(1f, 1f), new Vector2(-6f, -6f), new Vector2(44f, 44f));
-        RectTransform badgeDot = Panel("Dot", badge, circle, UiPalette.Rose500, 0f);
-        Place(badgeDot, Vector2.zero, Vector2.one, new Vector2(6f, 6f), new Vector2(-6f, -6f));
+        Button shop = BottomButton("ShopButton", bottomBar, "cart", "Dükkan");
+        Badge(Face(shop), out GameObject badge);
 
         var shopBadge = shop.gameObject.AddComponent<ShopBadge>();
         var badgeSo = new SerializedObject(shopBadge);
         badgeSo.FindProperty("upgrades").objectReferenceValue = Object.FindAnyObjectByType<UpgradeManager>();
         badgeSo.FindProperty("items").objectReferenceValue = Object.FindAnyObjectByType<ItemManager>();
         badgeSo.FindProperty("wallet").objectReferenceValue = wallet;
-        badgeSo.FindProperty("dot").objectReferenceValue = badge.gameObject;
+        badgeSo.FindProperty("dot").objectReferenceValue = badge;
         badgeSo.ApplyModifiedPropertiesWithoutUndo();
 
-        // Coin popup template ("+N" with a coin icon to its right)
-        TMP_Text popup = Text("CoinPopupTemplate", root, "+10", 72f, Amber400, bold, TextAlignmentOptions.Center);
+        // Coin popup template ("+N" with a coin icon to its right), flat pink.
+        TMP_Text popup = Text("CoinPopupTemplate", root, "+10", 80f, UiPalette.Pink, bold, TextAlignmentOptions.Center);
         Anchor(popup.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(400f, 110f));
-        var popupMaterial = PopupMaterial();
-        if (popupMaterial != null) popup.fontSharedMaterial = popupMaterial;
         var popupGroup = popup.gameObject.AddComponent<CanvasGroup>();
         popupGroup.interactable = popupGroup.blocksRaycasts = false;
-        Icon("Coin", popup.rectTransform, "coin", 72f, new Vector2(80f, 0f));
+        Icon("Coin", popup.rectTransform, "coin", 72f, new Vector2(84f, 0f), UiPalette.Pink);
         popup.gameObject.SetActive(false);
 
-        // Rare duck banner (under the progress card; never blocks touches)
-        RectTransform banner = Panel("RareBanner", root, roundRect, Color.white, CardRadius);
-        Anchor(banner, new Vector2(0.5f, 1f), new Vector2(0f, -560f), new Vector2(760f, 170f));
-        RectTransform bannerFill = Panel("Fill", banner, roundRect, Color.white, CardRadius - 8f);
-        Place(bannerFill, Vector2.zero, Vector2.one, new Vector2(8f, 8f), new Vector2(-8f, -8f));
-        bannerFill.gameObject.AddComponent<UiGradient>().Set(UiGradient.Direction.Vertical, UiPalette.Amber300, UiPalette.Amber500);
-        TMP_Text bannerTitle = Text("Title", banner, "NADİR ÖRDEK!", 52f, UiPalette.Amber950, bold, TextAlignmentOptions.Center);
-        Anchor(bannerTitle.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 30f), new Vector2(520f, 70f));
-        Icon("SparkleLeft", banner, "sparkles", 60f, new Vector2(-280f, 30f));
-        Icon("SparkleRight", banner, "sparkles", 60f, new Vector2(280f, 30f));
-        TMP_Text bannerText = Text("Text", banner, "Kral Altın Ördek ×12", 38f, UiPalette.Slate800, bold, TextAlignmentOptions.Center);
-        Anchor(bannerText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -38f), new Vector2(700f, 56f));
+        // Banner (rare duck, milestones, orders): pink ruled plate under the progress card; never blocks touches.
+        RectTransform banner = Panel("RareBanner", root, null, UiPalette.Ink);
+        Anchor(banner, new Vector2(0.5f, 1f), new Vector2(0f, -560f), new Vector2(820f, 180f));
+        Inset("Fill", banner, UiPalette.Pink);
+        TMP_Text bannerTitle = Text("Title", banner, "NADİR ÖRDEK!", 60f, UiPalette.White, bold, TextAlignmentOptions.Center);
+        bannerTitle.characterSpacing = 4f;
+        Anchor(bannerTitle.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 32f), new Vector2(560f, 72f));
+        Icon("SparkleLeft", banner, "sparkles", 60f, new Vector2(-320f, 32f), UiPalette.White);
+        Icon("SparkleRight", banner, "sparkles", 60f, new Vector2(320f, 32f), UiPalette.White);
+        TMP_Text bannerText = Text("Text", banner, "Kral Altın Balina ×12", 38f, UiPalette.White, semiBold, TextAlignmentOptions.Center);
+        bannerText.enableAutoSizing = true;
+        bannerText.fontSizeMin = 24f;
+        bannerText.fontSizeMax = 38f;
+        Anchor(bannerText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -40f), new Vector2(780f, 56f));
         var bannerGroup = banner.gameObject.AddComponent<CanvasGroup>();
         bannerGroup.interactable = bannerGroup.blocksRaycasts = false;
         banner.gameObject.SetActive(false);
@@ -266,16 +248,78 @@ public static partial class HudBuilder
         return shop;
     }
 
+    /// <summary>A top-strip cell: small spaced caption over a big value, ruled on its right. Returns the value text.</summary>
+    static TMP_Text Cell(RectTransform strip, string name, string caption, out TMP_Text captionText)
+    {
+        RectTransform cell = Panel(name, strip, null, UiPalette.White);
+        Layout(cell.gameObject, -1f, -1f, 1f);
+        Rule(cell, RectTransform.Edge.Right);
+        captionText = Text("Caption", cell, caption, 26f, UiPalette.InkSoft, semiBold, TextAlignmentOptions.TopLeft);
+        captionText.characterSpacing = 6f;
+        captionText.fontStyle = FontStyles.UpperCase;
+        captionText.enableAutoSizing = true;
+        captionText.fontSizeMin = 18f;
+        captionText.fontSizeMax = 26f;
+        captionText.overflowMode = TextOverflowModes.Ellipsis;
+        Place(captionText.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(24f, -58f), new Vector2(-24f, -18f));
+        TMP_Text value = Text("Value", cell, "", 56f, UiPalette.Ink, bold, TextAlignmentOptions.BottomLeft);
+        value.enableAutoSizing = true;
+        value.fontSizeMin = 30f;
+        value.fontSizeMax = 56f;
+        value.overflowMode = TextOverflowModes.Ellipsis;
+        Place(value.rectTransform, Vector2.zero, Vector2.one, new Vector2(24f, 18f), new Vector2(-24f, -60f));
+        return value;
+    }
+
+    /// <summary>A ruled bar with a tiled pink stripe fill stretched from the left (anchorMax.x = progress). Returns the fill.</summary>
+    static RectTransform StripeBar(Transform parent, string name, out RectTransform bar)
+    {
+        bar = Panel(name, parent, null, UiPalette.Ink);
+        RectTransform track = Inset("Track", bar, UiPalette.Tile);
+        RectTransform fill = Panel("Fill", track, stripe, Color.white);
+        var image = fill.GetComponent<Image>();
+        image.type = Image.Type.Tiled;
+        image.pixelsPerUnitMultiplier = 0.2f;
+        Place(fill, Vector2.zero, new Vector2(0f, 1f), Vector2.zero, Vector2.zero);
+        return fill;
+    }
+
+    /// <summary>A flat child filling <paramref name="parent"/> inside a rule-wide margin (the parent's colour shows as the rule).</summary>
+    static RectTransform Inset(string name, Transform parent, Color color)
+    {
+        RectTransform inset = Panel(name, parent, null, color);
+        Place(inset, Vector2.zero, Vector2.one, new Vector2(RuleWidth, RuleWidth), new Vector2(-RuleWidth, -RuleWidth));
+        inset.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+        return inset;
+    }
+
+    /// <summary>A rule-wide ink line along one edge of <paramref name="rect"/>.</summary>
+    static void Rule(RectTransform rect, RectTransform.Edge edge)
+    {
+        RectTransform line = Panel("Rule" + edge, rect, null, UiPalette.Ink);
+        line.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+        bool vertical = edge == RectTransform.Edge.Left || edge == RectTransform.Edge.Right;
+        line.anchorMin = new Vector2(edge == RectTransform.Edge.Right ? 1f : 0f, edge == RectTransform.Edge.Top ? 1f : 0f);
+        line.anchorMax = new Vector2(edge == RectTransform.Edge.Left ? 0f : 1f, edge == RectTransform.Edge.Bottom ? 0f : 1f);
+        line.pivot = new Vector2(edge == RectTransform.Edge.Right ? 1f : 0f, edge == RectTransform.Edge.Top ? 1f : 0f);
+        line.sizeDelta = vertical ? new Vector2(RuleWidth, 0f) : new Vector2(0f, RuleWidth);
+        line.anchoredPosition = Vector2.zero;
+    }
+
+    /// <summary>Notification square in the top-right corner of a bottom-bar cell.</summary>
+    static RectTransform Badge(Transform face, out GameObject badge)
+    {
+        RectTransform rect = Panel("Badge", face, null, UiPalette.Ink);
+        Anchor(rect, new Vector2(1f, 1f), new Vector2(-40f, -32f), new Vector2(36f, 36f));
+        Inset("Dot", rect, UiPalette.Pink);
+        badge = rect.gameObject;
+        return rect;
+    }
+
     // ───────────────────────────── Shop (Dükkan) ─────────────────────────────
 
-    static readonly Color Slate50 = Hex(0xF8FAFC);
-    static readonly Color Sky100 = Hex(0xE0F2FE);
-    static readonly Color Sky500 = Hex(0x0EA5E9);
-    static readonly Color Amber50 = Hex(0xFFFBEB);
-    static readonly Color Amber200 = Hex(0xFDE68A);
-    static readonly Color Amber900 = Hex(0x78350F);
 
-    const float ModalWidth = 1040f;
+    const float ModalWidth = 1080f;
     const float RowHeight = 220f;
 
     static void BuildShop(GameObject hud, Button openButton)
@@ -289,63 +333,25 @@ public static partial class HudBuilder
         var upgrades = Object.FindAnyObjectByType<UpgradeManager>();
         var items = Object.FindAnyObjectByType<ItemManager>();
 
-        // Full-screen dim backdrop: a raycast target, so touches never reach the duck while the shop is open.
-        RectTransform panel = Panel("MarketPanel", root, null, new Color(Slate900.r, Slate900.g, Slate900.b, 0.6f), 0f);
-        panel.GetComponent<Image>().raycastTarget = true;
-        Place(panel, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        // Full-width sheet over a dim backdrop (a raycast target, so touches never reach the duck while the shop is open).
+        RectTransform panel = Modal(hud, "MarketPanel", "cart", "Dükkan", "Ekipmanını ve otomasyonu geliştir", 1500f, out RectTransform body, out Button close);
+        InfoStrip(body, -232f, "Mevcut Altın Bakiyesi", out TMP_Text balanceValue);
 
-        // Modal: sky-200 border, white body, anchored to the bottom like the prototype on phones.
-        RectTransform modal = Panel("Modal", panel, roundRect, UiPalette.Sky200, 56f);
-        modal.anchorMin = modal.anchorMax = new Vector2(0.5f, 0f);
-        modal.pivot = new Vector2(0.5f, 0f);
-        modal.sizeDelta = new Vector2(ModalWidth, 1500f);
-        modal.anchoredPosition = new Vector2(0f, 30f);
-        RectTransform body = Panel("Body", modal, roundRect, Color.white, 48f);
-        Place(body, Vector2.zero, Vector2.one, new Vector2(8f, 8f), new Vector2(-8f, -8f));
-
-        // Header
-        Icon("Icon", body, "cart", 84f, Vector2.zero).rectTransform.Let(r => Anchor(r, new Vector2(0f, 1f), new Vector2(84f, -84f), new Vector2(84f, 84f)));
-        TMP_Text title = Text("Title", body, "Dükkan", 56f, UiPalette.Slate800, bold, TextAlignmentOptions.MidlineLeft);
-        Anchor(title.rectTransform, new Vector2(0f, 1f), new Vector2(440f, -64f), new Vector2(560f, 64f));
-        TMP_Text subtitle = Text("Subtitle", body, "Ekipmanını ve otomasyonu geliştir", 30f, Slate400, semiBold, TextAlignmentOptions.MidlineLeft);
-        Anchor(subtitle.rectTransform, new Vector2(0f, 1f), new Vector2(440f, -112f), new Vector2(560f, 40f));
-        Button close = CircleButton("CloseButton", body, 90f, UiPalette.Rose500);
-        Anchor((RectTransform)close.transform, new Vector2(1f, 1f), new Vector2(-84f, -84f), new Vector2(90f, 90f));
-        TMP_Text x = Text("X", close.transform, "X", 44f, Color.white, bold, TextAlignmentOptions.Center);
-        Place(x.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-        RectTransform divider = Panel("Divider", body, null, UiPalette.Slate100, 0f);
-        Anchor(divider, new Vector2(0.5f, 1f), new Vector2(0f, -160f), new Vector2(ModalWidth - 80f, 4f));
-
-        // Balance row
-        RectTransform balance = Panel("Balance", body, roundRect, Amber200, 36f);
-        Anchor(balance, new Vector2(0.5f, 1f), new Vector2(0f, -232f), new Vector2(ModalWidth - 80f, 96f));
-        RectTransform balanceFill = Panel("Fill", balance, roundRect, Amber50, 32f);
-        Place(balanceFill, Vector2.zero, Vector2.one, new Vector2(4f, 4f), new Vector2(-4f, -4f));
-        TMP_Text balanceLabel = Text("Label", balance, "Mevcut Altın Bakiyesi:", 32f, Amber900, bold, TextAlignmentOptions.MidlineLeft);
-        Place(balanceLabel.rectTransform, Vector2.zero, Vector2.one, new Vector2(32f, 0f), new Vector2(-300f, 0f));
-        TMP_Text balanceValue = Text("Value", balance, "0", 40f, UiPalette.Amber700, bold, TextAlignmentOptions.MidlineRight);
-        Place(balanceValue.rectTransform, Vector2.zero, Vector2.one, new Vector2(400f, 0f), new Vector2(-96f, 0f));
-        Icon("Coin", balance, "coin", 52f, Vector2.zero).rectTransform.Let(r => Anchor(r, new Vector2(1f, 0.5f), new Vector2(-52f, 0f), new Vector2(52f, 52f)));
-
-        // Tabs: white 3D pills; the selected one shows an amber highlight face.
+        // Tabs: a row of equal ruled cells; the selected one is filled pink with a white label.
         string[] tabNames = { "Güçlendirme", "Eşyalar", "Görünüm", "Paketler" };
         int tabCount = tabNames.Length;
-        const float tabWidth = 232f;
+        float tabWidth = (ModalWidth - 80f + (tabCount - 1) * RuleWidth) / tabCount;
         var tabs = new Button[tabCount];
         var highlights = new GameObject[tabCount];
         for (int i = 0; i < tabCount; i++)
         {
-            Button tab = Button3D("Tab" + i, body, new Vector2(tabWidth, 110f), Color.white, UiPalette.Slate100, Slate400, UiPalette.Sky200, 6f);
-            Anchor((RectTransform)tab.transform, new Vector2(0.5f, 1f), new Vector2((i - (tabCount - 1) * 0.5f) * (tabWidth + 8f), -360f), new Vector2(tabWidth, 110f));
+            Button tab = FlatButton("Tab" + i, body, new Vector2(tabWidth, 100f), UiPalette.White);
+            Anchor((RectTransform)tab.transform, new Vector2(0.5f, 1f), new Vector2((i - (tabCount - 1) * 0.5f) * (tabWidth - RuleWidth), -350f), new Vector2(tabWidth, 100f));
             RectTransform face = Face(tab);
-            RectTransform highlight = Panel("Active", face, roundRect, Color.white, CardRadius - 6f);
-            Place(highlight, Vector2.zero, Vector2.one, new Vector2(6f, 6f), new Vector2(-6f, -6f));
-            highlight.gameObject.AddComponent<UiGradient>().Set(UiGradient.Direction.Vertical, UiPalette.Amber300, UiPalette.Amber500);
-            TMP_Text label = Text("Label", face, tabNames[i], 34f, UiPalette.Slate800, bold, TextAlignmentOptions.Center);
-            label.enableAutoSizing = true;
-            label.fontSizeMin = 22f;
-            label.fontSizeMax = 34f;
-            Place(label.rectTransform, Vector2.zero, Vector2.one, new Vector2(10f, 0f), new Vector2(-10f, 0f));
+            TabLabel(face, tabNames[i], UiPalette.Ink);
+            RectTransform highlight = Panel("Active", face, null, UiPalette.Pink);
+            Place(highlight, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            TabLabel(highlight, tabNames[i], UiPalette.White);
             tabs[i] = tab;
             highlights[i] = highlight.gameObject;
         }
@@ -422,50 +428,26 @@ public static partial class HudBuilder
 
     // ───────────────────────────── How-to modal ─────────────────────────────
 
-    static readonly Color Sky50 = Hex(0xF0F9FF);
-    static readonly Color Purple50 = Hex(0xFAF5FF);
 
     static void BuildHowTo(GameObject hud, Button openButton)
     {
         Transform root = hud.transform;
         DestroyChildren(root, new[] { "HowToPanel" });
 
-        RectTransform panel = Panel("HowToPanel", root, null, WithAlpha(Slate900, 0.6f), 0f);
-        panel.GetComponent<Image>().raycastTarget = true;
-        Place(panel, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        RectTransform panel = Modal(hud, "HowToPanel", "question", "Nasıl Oynanır?", "Üç adımda banyo fabrikası", 1340f, out RectTransform body, out Button close);
 
-        RectTransform card = Panel("Card", panel, roundRect, UiPalette.Sky200, 56f);
-        Anchor(card, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(960f, 1260f));
-        RectTransform body = Panel("Body", card, roundRect, Color.white, 48f);
-        Place(body, Vector2.zero, Vector2.one, new Vector2(8f, 8f), new Vector2(-8f, -8f));
-
-        Icon("Icon", body, "bubbles", 64f, Vector2.zero).rectTransform.Let(r => Anchor(r, new Vector2(0f, 1f), new Vector2(76f, -84f), new Vector2(64f, 64f)));
-        TMP_Text title = Text("Title", body, "Nasıl Oynanır?", 56f, UiPalette.Slate800, bold, TextAlignmentOptions.MidlineLeft);
-        Anchor(title.rectTransform, new Vector2(0f, 1f), new Vector2(420f, -84f), new Vector2(600f, 70f));
-        Button close = CircleButton("CloseButton", body, 84f, UiPalette.Rose500);
-        Anchor((RectTransform)close.transform, new Vector2(1f, 1f), new Vector2(-80f, -84f), new Vector2(84f, 84f));
-        TMP_Text x = Text("X", close.transform, "X", 42f, Color.white, bold, TextAlignmentOptions.Center);
-        Place(x.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-
-        HowToRow(body, 0, Sky50, "sponge", "1. Ovalayarak Temizle",
+        HowToRow(body, 0, UiPalette.Tile, "sponge", "1. Ovalayarak Temizle",
             "Parmağını kirli ördeğin üzerinde gezdir; çamur silinir, köpükler çıkar. Boş alanda sürükleyerek ördeği döndür.");
-        HowToRow(body, 1, Amber50, "cart", "2. Fabrikayı Güçlendir",
+        HowToRow(body, 1, UiPalette.Tile, "cart", "2. Fabrikayı Güçlendir",
             "Altınlarla temizlik gücünü, fırça alanını ve ördek değerini artır; Dükkan'dan daha iyi aletler al.");
-        HowToRow(body, 2, Purple50, "crown", "3. Nadir Ördekleri Keşfet",
+        HowToRow(body, 2, UiPalette.Tile, "crown", "3. Nadir Ördekleri Keşfet",
             "Nadir, boss ve gizli ördekleri bul; koleksiyonunu tamamla, vitrinden pasif gelir kazan!");
 
-        Button done = Button3D("DoneButton", body, new Vector2(880f, 140f),
-            UiPalette.Sky400, UiPalette.Sky600, UiPalette.Sky700, Color.white, 8f);
-        Anchor((RectTransform)done.transform, new Vector2(0.5f, 0f), new Vector2(0f, 110f), new Vector2(880f, 140f));
-        TMP_Text doneLabel = Text("Label", Face(done), "Harika, Başlayalım!", 48f, Color.white, bold, TextAlignmentOptions.Center);
-        Place(doneLabel.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        Button done = WideButton("DoneButton", body, new Vector2(0f, 110f), new Vector2(880f, 140f), true, "Harika, Başlayalım!");
 
-        var howTo = hud.GetComponent<HowToPanel>();
-        if (howTo == null) howTo = hud.AddComponent<HowToPanel>();
+        var howTo = EnsureOn<HowToPanel>(hud);
+        ModalWire(howTo, panel.gameObject, openButton, close);
         var so = new SerializedObject(howTo);
-        so.FindProperty("panel").objectReferenceValue = panel.gameObject;
-        so.FindProperty("openButton").objectReferenceValue = openButton;
-        so.FindProperty("closeButton").objectReferenceValue = close;
         so.FindProperty("doneButton").objectReferenceValue = done;
         so.ApplyModifiedPropertiesWithoutUndo();
 
@@ -475,12 +457,13 @@ public static partial class HudBuilder
 
     static void HowToRow(RectTransform body, int index, Color color, string icon, string heading, string text)
     {
-        RectTransform row = Panel("Row" + index, body, roundRect, color, 40f);
-        Anchor(row, new Vector2(0.5f, 1f), new Vector2(0f, -330f - index * 290f), new Vector2(880f, 260f));
+        RectTransform row = Panel("Row" + index, body, null, UiPalette.Ink);
+        Anchor(row, new Vector2(0.5f, 1f), new Vector2(0f, -330f - index * 290f), new Vector2(ModalWidth - 80f, 260f));
+        Inset("Fill", row, color);
         Icon("Icon", row, icon, 84f, Vector2.zero).rectTransform.Let(r => Anchor(r, new Vector2(0f, 1f), new Vector2(80f, -80f), new Vector2(84f, 84f)));
-        TMP_Text h = Text("Heading", row, heading, 40f, UiPalette.Slate800, bold, TextAlignmentOptions.MidlineLeft);
+        TMP_Text h = Text("Heading", row, heading, 40f, UiPalette.Ink, bold, TextAlignmentOptions.MidlineLeft);
         Place(h.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(150f, -110f), new Vector2(-30f, -40f));
-        TMP_Text t = Text("Text", row, text, 30f, UiPalette.Slate500, semiBold, TextAlignmentOptions.TopLeft);
+        TMP_Text t = Text("Text", row, text, 30f, UiPalette.InkSoft, semiBold, TextAlignmentOptions.TopLeft);
         t.textWrappingMode = TextWrappingModes.Normal;
         Place(t.rectTransform, Vector2.zero, new Vector2(1f, 1f), new Vector2(150f, 24f), new Vector2(-36f, -118f));
     }
@@ -521,56 +504,60 @@ public static partial class HudBuilder
         return page;
     }
 
-    /// <summary>Shop row: slate card, sky icon tile on the left, title + description in the middle.</summary>
     static RectTransform Row(string name, Transform list, out Image icon, out TMP_Text title, out TMP_Text description)
     {
-        RectTransform row = Panel(name, list, roundRect, UiPalette.Slate100, 40f);
+        RectTransform row = Panel(name, list, null, UiPalette.Ink);
         Layout(row.gameObject, -1f, RowHeight, 1f);
-        RectTransform fill = Panel("Fill", row, roundRect, Slate50, 36f);
-        Place(fill, Vector2.zero, Vector2.one, new Vector2(4f, 4f), new Vector2(-4f, -4f));
+        Inset("Fill", row, UiPalette.White);
 
-        RectTransform tile = Panel("IconTile", row, roundRect, Sky100, 36f);
-        Anchor(tile, new Vector2(0f, 0.5f), new Vector2(98f, 0f), new Vector2(136f, 136f));
-        icon = Icon("Icon", tile, "sparkles", 92f, Vector2.zero);
+        RectTransform tile = Panel("IconTile", row, null, UiPalette.Tile);
+        Place(tile, Vector2.zero, new Vector2(0f, 1f), new Vector2(RuleWidth, RuleWidth), new Vector2(RuleWidth + 160f, -RuleWidth));
+        Rule(tile, RectTransform.Edge.Right);
+        icon = Icon("Icon", tile, "sparkles", 88f, Vector2.zero);
 
-        title = Text("Title", row, "", 38f, UiPalette.Slate800, bold, TextAlignmentOptions.BottomLeft);
+        title = Text("Title", row, "", 40f, UiPalette.Ink, bold, TextAlignmentOptions.BottomLeft);
         title.enableAutoSizing = true;
         title.fontSizeMin = 28f;
-        title.fontSizeMax = 38f;
+        title.fontSizeMax = 40f;
         title.overflowMode = TextOverflowModes.Ellipsis;
-        Place(title.rectTransform, new Vector2(0f, 0.5f), new Vector2(1f, 1f), new Vector2(190f, 14f), new Vector2(-400f, -24f));
+        Place(title.rectTransform, new Vector2(0f, 0.5f), new Vector2(1f, 1f), new Vector2(196f, 14f), new Vector2(-400f, -24f));
 
-        description = Text("Description", row, "", 28f, UiPalette.Slate500, semiBold, TextAlignmentOptions.TopLeft);
+        description = Text("Description", row, "", 30f, UiPalette.InkSoft, semiBold, TextAlignmentOptions.TopLeft);
         description.textWrappingMode = TextWrappingModes.Normal;
         description.overflowMode = TextOverflowModes.Ellipsis;
         description.lineSpacing = -8f;
-        Place(description.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0.5f), new Vector2(190f, 20f), new Vector2(-270f, 0f));
+        Place(description.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0.5f), new Vector2(196f, 20f), new Vector2(-270f, 0f));
         return row;
     }
 
-    /// <summary>Sky-500 "Sv.N" pill to the right of the row title.</summary>
+    /// <summary>Ink "Sv.N" block to the right of the row title.</summary>
     static TMP_Text LevelPill(RectTransform row)
     {
-        RectTransform pillRect = Panel("Level", row, pill, Sky500, 24f);
-        pillRect.anchorMin = pillRect.anchorMax = new Vector2(1f, 1f);
-        pillRect.pivot = new Vector2(0f, 1f);
-        pillRect.sizeDelta = new Vector2(112f, 48f);
-        pillRect.anchoredPosition = new Vector2(-388f, -42f);
-        TMP_Text level = Text("Text", pillRect, "Sv.1", 28f, Color.white, bold, TextAlignmentOptions.Center);
+        RectTransform block = Panel("Level", row, null, UiPalette.Ink);
+        block.anchorMin = block.anchorMax = new Vector2(1f, 1f);
+        block.pivot = new Vector2(0f, 1f);
+        block.sizeDelta = new Vector2(112f, 48f);
+        block.anchoredPosition = new Vector2(-388f, -42f);
+        TMP_Text level = Text("Text", block, "Sv.1", 30f, UiPalette.White, bold, TextAlignmentOptions.Center);
         Place(level.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         return level;
     }
 
-    /// <summary>Amber 3D button on the right of a row: label on top, coin + price below.</summary>
+    /// <summary>The dark price block filling the right end of a row: label on top, coin + price below.</summary>
     static Button ActionButton(RectTransform row, string labelText, out TMP_Text label, out GameObject priceGroup, out TMP_Text cost)
     {
-        Button button = Button3D("Action", row, new Vector2(230f, 150f), UiPalette.Amber300, UiPalette.Amber500, UiPalette.Amber700, Color.white, 6f);
-        Anchor((RectTransform)button.transform, new Vector2(1f, 0.5f), new Vector2(-140f, 6f), new Vector2(230f, 150f));
+        Button button = FlatButton("Action", row, new Vector2(250f, RowHeight), UiPalette.Ink);
+        var rect = (RectTransform)button.transform;
+        rect.anchorMin = new Vector2(1f, 0f);
+        rect.anchorMax = Vector2.one;
+        rect.pivot = new Vector2(1f, 0.5f);
+        rect.sizeDelta = new Vector2(250f, 0f);
+        rect.anchoredPosition = Vector2.zero;
         RectTransform face = Face(button);
 
         // Label and price stack vertically and stay centred together; hiding the price re-centres the label.
         RectTransform content = Rect("Content", face);
-        Place(content, Vector2.zero, Vector2.one, new Vector2(12f, 14f), new Vector2(-12f, -10f));
+        Place(content, Vector2.zero, Vector2.one, new Vector2(12f, 10f), new Vector2(-12f, -10f));
         var stack = content.gameObject.AddComponent<VerticalLayoutGroup>();
         stack.spacing = 2f;
         stack.childAlignment = TextAnchor.MiddleCenter;
@@ -578,10 +565,11 @@ public static partial class HudBuilder
         stack.childForceExpandWidth = true;
         stack.childForceExpandHeight = false;
 
-        label = Text("Label", content, labelText, 34f, UiPalette.Amber950, bold, TextAlignmentOptions.Center);
+        label = Text("Label", content, labelText, 36f, UiPalette.White, bold, TextAlignmentOptions.Center);
         label.enableAutoSizing = true;
         label.fontSizeMin = 24f;
-        label.fontSizeMax = 34f;
+        label.fontSizeMax = 36f;
+        label.fontStyle = FontStyles.UpperCase;
         Layout(label.gameObject, -1f, 48f, 1f);
 
         RectTransform price = Rect("Price", content);
@@ -591,38 +579,47 @@ public static partial class HudBuilder
         priceRow.childAlignment = TextAnchor.MiddleCenter;
         priceRow.childControlWidth = priceRow.childControlHeight = true;
         priceRow.childForceExpandWidth = priceRow.childForceExpandHeight = false;
-        Image coin = Icon("Coin", price, "coin", 38f, Vector2.zero);
+        Image coin = Icon("Coin", price, "coin", 38f, Vector2.zero, UiPalette.PinkLight);
         Layout(coin.gameObject, 38f, 38f, 0f);
-        cost = Text("Cost", price, "0", 32f, UiPalette.Amber950, bold, TextAlignmentOptions.Center);
+        cost = Text("Cost", price, "0", 36f, UiPalette.White, bold, TextAlignmentOptions.Center);
         priceGroup = price.gameObject;
         return button;
     }
 
-    const float BottomCell = 240f;
-
-    /// <summary>Bottom-bar 3D button: icon on top, label below.</summary>
-    static Button BottomButton(string name, Transform bar, string icon, string label, Color top, Color bottom, Color depth, Color text)
+    /// <summary>Bottom-bar cell: white, ruled on its right, icon over an upper-case label (BottomNav fills the active one pink).</summary>
+    static Button BottomButton(string name, Transform bar, string icon, string label)
     {
-        Button button = Button3D(name, bar, new Vector2(BottomCell, 170f), top, bottom, depth, Color.white, 8f);
+        Button button = FlatButton(name, bar, Vector2.zero, UiPalette.White, false);
         RectTransform face = Face(button);
-        Icon("Icon", face, icon, 68f, new Vector2(0f, 26f));
-        TMP_Text labelText = Text("Label", face, label, 32f, text, bold, TextAlignmentOptions.Center);
+        Rule((RectTransform)button.transform, RectTransform.Edge.Right);
+        Icon("Icon", face, icon, 64f, new Vector2(0f, 24f));
+        TMP_Text labelText = Text("Label", face, label, 34f, UiPalette.Ink, bold, TextAlignmentOptions.Center);
+        labelText.characterSpacing = 4f;
+        labelText.fontStyle = FontStyles.UpperCase;
         labelText.enableAutoSizing = true;
         labelText.fontSizeMin = 22f;
-        labelText.fontSizeMax = 32f;
-        Anchor(labelText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -40f), new Vector2(BottomCell - 24f, 50f));
+        labelText.fontSizeMax = 34f;
+        Anchor(labelText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -42f), new Vector2(250f, 48f));
         return button;
     }
 
-    static Button CircleButton(string name, Transform parent, float size, Color color)
+    /// <summary>Square pink close button with a white X.</summary>
+    static Button CloseButton(Transform parent)
     {
-        RectTransform rect = Panel(name, parent, circle, color, 0f);
-        rect.sizeDelta = new Vector2(size, size);
-        var image = rect.GetComponent<Image>();
-        image.raycastTarget = true;
-        var button = rect.gameObject.AddComponent<Button>();
-        button.targetGraphic = image;
+        Button button = FlatButton("CloseButton", parent, new Vector2(96f, 96f), UiPalette.Pink);
+        TMP_Text x = Text("X", Face(button), "X", 48f, UiPalette.White, bold, TextAlignmentOptions.Center);
+        Place(x.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         return button;
+    }
+
+    static void TabLabel(Transform parent, string text, Color color)
+    {
+        TMP_Text label = Text("Label", parent, text, 36f, color, bold, TextAlignmentOptions.Center);
+        label.fontStyle = FontStyles.UpperCase;
+        label.enableAutoSizing = true;
+        label.fontSizeMin = 22f;
+        label.fontSizeMax = 36f;
+        Place(label.rectTransform, Vector2.zero, Vector2.one, new Vector2(10f, 0f), new Vector2(-10f, 0f));
     }
 
     static void SetArray(SerializedProperty property, Object[] values)
@@ -640,32 +637,27 @@ public static partial class HudBuilder
     // ───────────────────────────── helpers ─────────────────────────────
 
     /// <summary>
-    /// 3D button: root (Button + PressableButton, invisible raycast target) → Depth (darker, offset down)
-    /// → Face (border colour) → Fill (vertical gradient). Content goes under the Face.
+    /// Flat button: root (Button + PressableButton, invisible raycast target) → Face (flat fill, inset by the ink rule
+    /// when <paramref name="ruled"/>). Content goes under the Face, which PressableButton inverts while held.
     /// </summary>
-    public static Button Button3D(string name, Transform parent, Vector2 size, Color top, Color bottom, Color depth, Color border, float borderWidth)
+    public static Button FlatButton(string name, Transform parent, Vector2 size, Color fill, bool ruled = true)
     {
         RectTransform root = Rect(name, parent);
         root.sizeDelta = size;
         var hit = root.gameObject.AddComponent<Image>();
-        hit.color = new Color(1f, 1f, 1f, 0f);
+        hit.color = ruled ? UiPalette.Ink : new Color(1f, 1f, 1f, 0f);
         hit.raycastTarget = true;
 
-        RectTransform depthRect = Panel("Depth", root, roundRect, depth, CardRadius);
-        Place(depthRect, Vector2.zero, Vector2.one, new Vector2(0f, -DepthOffset), new Vector2(0f, -DepthOffset));
-
-        RectTransform face = Panel("Face", root, roundRect, border, CardRadius);
-        Place(face, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-        RectTransform fill = Panel("Fill", face, roundRect, Color.white, CardRadius - borderWidth);
-        Place(fill, Vector2.zero, Vector2.one, new Vector2(borderWidth, borderWidth), new Vector2(-borderWidth, -borderWidth));
-        fill.gameObject.AddComponent<UiGradient>().Set(UiGradient.Direction.Vertical, top, bottom);
+        RectTransform face = Panel("Face", root, null, fill);
+        float inset = ruled ? RuleWidth : 0f;
+        Place(face, Vector2.zero, Vector2.one, new Vector2(inset, inset), new Vector2(-inset, -inset));
 
         var button = root.gameObject.AddComponent<Button>();
         button.transition = Selectable.Transition.None;
         button.targetGraphic = hit;
         var pressable = root.gameObject.AddComponent<PressableButton>();
         var so = new SerializedObject(pressable);
-        so.FindProperty("face").objectReferenceValue = face;
+        so.FindProperty("fill").objectReferenceValue = face.GetComponent<Image>();
         so.ApplyModifiedPropertiesWithoutUndo();
         return button;
     }
@@ -690,30 +682,26 @@ public static partial class HudBuilder
         return rect;
     }
 
-    /// <summary>Decorative image (no raycast). radius = desired corner radius in canvas units.</summary>
-    public static RectTransform Panel(string name, Transform parent, Sprite sprite, Color color, float radius)
+    /// <summary>Flat decorative image (no raycast); a null sprite is a plain fill.</summary>
+    public static RectTransform Panel(string name, Transform parent, Sprite sprite, Color color)
     {
         RectTransform rect = Rect(name, parent);
         var image = rect.gameObject.AddComponent<Image>();
         image.sprite = sprite;
         image.color = color;
         image.raycastTarget = false;
-        if (sprite != null && sprite.border != Vector4.zero)
-        {
-            image.type = Image.Type.Sliced;
-            float spriteRadius = sprite == pill ? 32f : 24f;
-            image.pixelsPerUnitMultiplier = radius > 0f ? spriteRadius / radius : 1f;
-        }
         return rect;
     }
 
-    public static Image Icon(string name, Transform parent, string icon, float size, Vector2 position)
+    /// <summary>A line icon, tinted ink unless another colour is given.</summary>
+    public static Image Icon(string name, Transform parent, string icon, float size, Vector2 position, Color? color = null)
     {
         RectTransform rect = Rect(name, parent);
         rect.sizeDelta = new Vector2(size, size);
         rect.anchoredPosition = position;
         var image = rect.gameObject.AddComponent<Image>();
         image.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(IconDir + icon + ".png");
+        image.color = color ?? UiPalette.Ink;
         image.preserveAspect = true;
         image.raycastTarget = false;
         return image;
@@ -756,26 +744,5 @@ public static partial class HudBuilder
         rect.anchorMax = anchorMax;
         rect.offsetMin = offsetMin;
         rect.offsetMax = offsetMax;
-    }
-
-    /// <summary>Fredoka Bold material with a soft drop shadow, for the floating "+N" coins.</summary>
-    static Material PopupMaterial()
-    {
-        var material = AssetDatabase.LoadAssetAtPath<Material>(PopupMaterialPath);
-        if (material != null || bold == null) return material;
-        material = new Material(bold.material) { name = "Fredoka-Bold SDF Popup" };
-        material.EnableKeyword("UNDERLAY_ON");
-        material.SetColor("_UnderlayColor", new Color(0f, 0f, 0f, 0.35f));
-        material.SetFloat("_UnderlayOffsetX", 0f);
-        material.SetFloat("_UnderlayOffsetY", -0.6f);
-        material.SetFloat("_UnderlaySoftness", 0.6f);
-        material.SetFloat("_UnderlayDilate", 0.1f);
-        AssetDatabase.CreateAsset(material, PopupMaterialPath);
-        return material;
-    }
-
-    static Color Hex(int rgb)
-    {
-        return new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
     }
 }

@@ -1,4 +1,4 @@
-Copyright 2016 The Fredoka Project Authors (https://github.com/hafontia/Fredoka-One)
+Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
@@ -91,8 +91,3 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
-
-----
-Note: Fredoka-Bold.ttf and Fredoka-SemiBold.ttf in this folder are static instances of Fredoka[wdth,wght].ttf
-(wdth=100, wght=700/600) modified to add the Turkish glyphs S/s-cedilla, G/g-breve and I-dot above
-(composites of existing glyphs). No Reserved Font Name is declared in the license above.

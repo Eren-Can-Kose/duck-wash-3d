@@ -32,7 +32,7 @@ namespace DuckWash.UI
             bool buying = store.IsBuying(product);
             buyButton.interactable = !owned && !store.IsBusy;
             buyLabel.text = owned ? "Alındı" : buying ? "..." : store.PriceOf(product) ?? price;
-            descriptionText.text = store.IsLive ? description : description + " <color=#94A3B8>(test)</color>";
+            descriptionText.text = store.IsLive ? description : description + " <color=#3A223099>(test)</color>";
         }
     }
 }
