@@ -14,14 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DuckWash.Items.ItemDefinition
   id: turntable
   title: "D\xF6ner Tabla"
-  description: "\xD6rdek kendi kendine d\xF6ner; bas\u0131l\u0131 tutarken kirli yerleri s\xFCngerin alt\u0131na getirir."
+  description: "\xD6rdek kendi kendine d\xF6ner; bas\u0131l\u0131 tutarken kirli yerleri s\xFCngerin alt\u0131na getirir ve 2 kat h\u0131zl\u0131 temizler."
   icon: {fileID: 21300000, guid: 9a770cb748a982545a7571272ccc5fe1, type: 3}
   kind: 1
   cost: 1200
-  strengthMultiplier: 1
+  strengthMultiplier: 2
   radiusMultiplier: 1
   feedDelay: -1
-  spinSpeed: 40
+  spinSpeed: 80
   model: {fileID: 0}
   scrubLoop: {fileID: 0}
   hapticInterval: 0.09

@@ -55,7 +55,7 @@ public static partial class SceneSetup
         ItemDefinition springLid = FeedItem("7_SpringLid", "spring_lid", "Yaylı Kapak", "Sıradaki ördek 1 sn sonra gelir.", 25000, 1f);
         ItemDefinition flow = FeedItem("8_Flow", "flow", "Sürekli Akış", "Sıradaki ördek hemen gelir.", 250000, 0f);
         AssetDatabase.SaveAssets();
-        ItemDefinition spin = SpinItem("9_Turntable", "turntable", "Döner Tabla", "Ördek kendi kendine döner; basılı tutarken kirli yerleri süngerin altına getirir.", 1200, 40f);
+        ItemDefinition spin = SpinItem("9_Turntable", "turntable", "Döner Tabla", "Ördek kendi kendine döner; basılı tutarken kirli yerleri süngerin altına getirir ve 2 kat hızlı temizler.", 1200, 80f, 2f);
         AssetDatabase.SaveAssets();
         AddItems(items, latch, springLid, flow, spin);
 
@@ -277,12 +277,13 @@ public static partial class SceneSetup
         return item;
     }
 
-    static ItemDefinition SpinItem(string file, string id, string title, string description, int cost, float degreesPerSecond)
+    static ItemDefinition SpinItem(string file, string id, string title, string description, int cost, float degreesPerSecond, float strength)
     {
         ItemDefinition item = FeedItem(file, id, title, description, cost, -1f);
         var so = new SerializedObject(item);
         so.FindProperty("icon").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/Icons/spin.png");
         so.FindProperty("spinSpeed").floatValue = degreesPerSecond;
+        so.FindProperty("strengthMultiplier").floatValue = strength;
         so.ApplyModifiedPropertiesWithoutUndo();
         return item;
     }

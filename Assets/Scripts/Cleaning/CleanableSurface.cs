@@ -28,8 +28,8 @@ namespace DuckWash.Cleaning
         public float Progress => validCount == 0 ? 0f : (float)cleanedCount / validCount;
         public bool IsComplete { get; private set; }
 
-        /// <summary>True when the last <see cref="Scrub"/> call found dirt under the inner half of the brush
-        /// (the half-cleaned rim at the brush edge does not count).</summary>
+        /// <summary>True when the last <see cref="Scrub"/> call found dirt near the brush centre (within 30% of its radius;
+        /// dirt only under the rim does not count).</summary>
         public bool LastScrubHitDirt { get; private set; }
 
         /// <summary>Multiplies every scrub's amount (below 1 = harder to clean, e.g. the boss).</summary>
@@ -126,7 +126,7 @@ namespace DuckWash.Cleaning
                 if (distanceSqr > radiusSqr) continue;
                 if (Vector3.Dot(texelNormal[i], normal) < MinNormalDot) continue;
 
-                if (distanceSqr < radiusSqr * 0.25f) LastScrubHitDirt = true;
+                if (distanceSqr < radiusSqr * 0.09f) LastScrubHitDirt = true;
                 value += amount * (1f - distanceSqr / radiusSqr);
                 if (value >= 1f)
                 {

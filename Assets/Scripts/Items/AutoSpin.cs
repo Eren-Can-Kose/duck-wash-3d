@@ -17,10 +17,14 @@ namespace DuckWash.Items
         [SerializeField, Tooltip("Turn speed (degrees per second) while the sponge is on dirt.")] float sweepSpeed = 60f;
         [SerializeField, Tooltip("Turn speed (degrees per second) while bringing dirt under the sponge.")] float seekSpeed = 360f;
         [SerializeField, Tooltip("Longest time (seconds) one dirt point is chased before the nearest dirt is searched again.")] float searchInterval = 0.125f;
+        [SerializeField, Tooltip("Seconds a chase may go on without reaching dirt before the duck sweeps on instead (dirt out of reach, e.g. underneath).")] float giveUpAfter = 0.6f;
+        [SerializeField, Tooltip("Seconds of sweeping after giving up, to reach new dirt.")] float sweepAfterGiveUp = 0.5f;
 
         CleanableSurface target;
         Vector3 localDirt;
         float searchTimer;
+        float chaseTime;
+        float sweepTimer;
 
         void Update()
         {
@@ -45,25 +49,34 @@ namespace DuckWash.Items
             }
 
             CleanableSurface surface = brush.ScrubSurface;
-            if (surface.LastScrubHitDirt)
+            sweepTimer -= Time.deltaTime;
+            if (surface.LastScrubHitDirt || sweepTimer > 0f)
             {
                 target = null;
+                chaseTime = 0f;
                 turntable.Spin(sweepSpeed * Time.deltaTime);
+                return;
+            }
+            chaseTime += Time.deltaTime;
+            if (chaseTime > giveUpAfter)
+            {
+                sweepTimer = sweepAfterGiveUp;
                 return;
             }
 
             searchTimer -= Time.deltaTime;
             bool arrived = target != null && (target.transform.TransformPoint(localDirt) - brush.ScrubPoint).sqrMagnitude
-                < brush.Radius * brush.Radius * 0.25f;
+                < brush.Radius * brush.Radius * 0.04f;
             if (target != surface || arrived || searchTimer <= 0f)
             {
                 searchTimer = searchInterval;
-                target = surface.TryFindDirt(brush.ScrubPoint, brush.ScrubNormal, brush.Radius * 0.6f, out Vector3 dirt) ? surface : null;
+                target = surface.TryFindDirt(brush.ScrubPoint, brush.ScrubNormal, brush.Radius * 0.5f, out Vector3 dirt) ? surface : null;
                 if (target != null) localDirt = target.transform.InverseTransformPoint(dirt);
             }
             if (target == null) return;
 
-            // The dirt point turns with the duck; once it is under the sponge the next nearest dirt is chased.
+            // The dirt point turns with the duck until it sits under the sponge's centre, so the next band does not
+            // overlap the cleaned one.
             turntable.TurnToward(target.transform.TransformPoint(localDirt), brush.ScrubPoint, seekSpeed * Time.deltaTime);
         }
 
