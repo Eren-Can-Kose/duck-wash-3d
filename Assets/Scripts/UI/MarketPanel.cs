@@ -28,6 +28,7 @@ namespace DuckWash.UI
             }
             ShowTab(0);
             panel.SetActive(false);
+            ModalPanel.RegisterExternal(panel);
         }
 
         void OnEnable()

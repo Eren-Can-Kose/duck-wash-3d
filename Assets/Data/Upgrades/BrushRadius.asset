@@ -17,7 +17,7 @@ MonoBehaviour:
   description: "Tek s\xFCrtmede daha geni\u015F alan\u0131 temizler."
   icon: {fileID: 21300000, guid: b818098ab7c3e874d8d3ef146adedf57, type: 3}
   maxLevel: 10
-  baseValue: 0.15
+  baseValue: 0.22
   valueGrowth: 1.07
   baseCost: 25
   costGrowth: 1.6

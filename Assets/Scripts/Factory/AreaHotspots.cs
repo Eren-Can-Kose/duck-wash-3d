@@ -10,7 +10,7 @@ namespace DuckWash.Factory
         [SerializeField, Tooltip("Hotspot colliders (on the Hotspot layer), one per entry of 'targets'.")] Collider[] hotspots;
         [SerializeField] Area[] targets;
         [SerializeField] LayerMask hotspotMask;
-        [SerializeField] float maxDistance = 100f;
+        [SerializeField] float maxDistance = 60f;
 
         readonly TapTracker tap = new TapTracker();
 
@@ -22,6 +22,7 @@ namespace DuckWash.Factory
                 tap.Poll(out _);
                 return;
             }
+
             if (!tap.Poll(out Vector2 position)) return;
             if (!Physics.Raycast(view.ScreenPointToRay(position), out RaycastHit hit, maxDistance, hotspotMask)) return;
             int index = System.Array.IndexOf(hotspots, hit.collider);

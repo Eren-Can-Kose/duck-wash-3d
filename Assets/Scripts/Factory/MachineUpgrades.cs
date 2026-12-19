@@ -39,11 +39,11 @@ namespace DuckWash.Factory
 
         /// <summary>True once the collector has any upgrade: it then brings the next duck into the tub by itself.</summary>
         public bool AutoDeliver =>
-            CollectorUnlocked && (GetLevel(collectorSpeed) > 0 || GetLevel(collectorBatch) > 0 || GetLevel(glassCapacity) > 0);
+            CollectorUnlocked && (GetLevel(collectorSpeed) > 0 || GetLevel(collectorBatch) > 0 || GetLevel(glassCapacity) > 0 || GetLevel(rareChance) > 0);
 
         public UpgradeDefinition RareChance => rareChance;
-        public IEnumerable<UpgradeDefinition> Collector => new[] { collectorSpeed, collectorBatch, glassCapacity, rareChance };
-        public IEnumerable<UpgradeDefinition> Washer => new[] { washerSpeed, washerSlots, washerValue, washerQueue };
+        public IEnumerable<UpgradeDefinition> Collector => new[] { rareChance, glassCapacity, collectorSpeed, collectorBatch };
+        public IEnumerable<UpgradeDefinition> Washer => new[] { washerQueue, washerValue, washerSpeed, washerSlots };
 
         public override IEnumerable<UpgradeDefinition> Definitions
         {
@@ -109,7 +109,7 @@ namespace DuckWash.Factory
 
         public override string LockReason(UpgradeDefinition upgrade)
         {
-            if (!CollectorUnlocked && (upgrade == collectorSpeed || upgrade == collectorBatch || upgrade == glassCapacity))
+            if (!CollectorUnlocked && (upgrade == collectorSpeed || upgrade == collectorBatch || upgrade == glassCapacity || upgrade == rareChance))
                 return "Önce toplayıcıyı aç.";
             if (!WasherUnlocked && System.Array.IndexOf(new[] { washerSpeed, washerSlots, washerValue, washerQueue }, upgrade) >= 0)
                 return "Önce yıkayıcıyı aç.";
@@ -119,12 +119,14 @@ namespace DuckWash.Factory
         public override string Describe(UpgradeDefinition upgrade)
         {
             int level = GetLevel(upgrade), next = level + 1;
+            if (upgrade == rareChance) return Change($"+%{level * 2} nadir", $"+%{next * 2} nadir", upgrade);
             if (upgrade == collectorSpeed) return Change($"{FactoryMath.CollectorInterval(level):0.0} sn", $"{FactoryMath.CollectorInterval(next):0.0} sn", upgrade);
             if (upgrade == collectorBatch)
             {
                 int step = next;
                 while (step < upgrade.MaxLevel && FactoryMath.CollectorBatch(step) == FactoryMath.CollectorBatch(level)) step++;
-                return Change($"{FactoryMath.CollectorBatch(level)} ördek", $"{FactoryMath.CollectorBatch(step)} ördek (Sv.{step + 1})", upgrade);
+                string suffix = step == next ? "" : $" (Sv.{step + 1})";
+                return Change($"{FactoryMath.CollectorBatch(level)} ördek", $"{FactoryMath.CollectorBatch(step)} ördek{suffix}", upgrade);
             }
             if (upgrade == glassCapacity) return Change($"{FactoryMath.GlassCapacity(level)}", $"{FactoryMath.GlassCapacity(next)}", upgrade);
             if (upgrade == washerSpeed) return Change($"{FactoryMath.WasherTime(level):0.0} sn", $"{FactoryMath.WasherTime(next):0.0} sn", upgrade);

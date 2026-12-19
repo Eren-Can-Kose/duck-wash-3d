@@ -14,12 +14,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DuckWash.Items.ItemDefinition
   id: toothbrush
   title: "Di\u015F F\u0131r\xE7as\u0131"
-  description: "B\xFCt\xE7e ancak buna yetti. K\xFC\xE7\xFCk ama azimli!"
+  description: "Ba\u015Flang\u0131\xE7 i\xE7in \xE7evik f\u0131r\xE7a! G\xFC\xE7 \xD70,85 \xB7 Alan \xD70,8"
   icon: {fileID: 21300000, guid: 9dbfb3c133fab66468968a2de54dc989, type: 3}
   kind: 0
   cost: 0
-  strengthMultiplier: 0.7
-  radiusMultiplier: 0.65
+  strengthMultiplier: 0.85
+  radiusMultiplier: 0.8
+  feedDelay: -1
+  spinSpeed: 0
+  carryCapacity: 0
+  moveSpeedBonus: 0
   model: {fileID: 7271717420973697585, guid: 5efee4925eac9fd47ab885fbfd24b553, type: 3}
-  scrubLoop: {fileID: 0}
+  scrubLoop: {fileID: 8300000, guid: 2a939016af3878e42a93039bda41ba12, type: 3}
   hapticInterval: 0.13

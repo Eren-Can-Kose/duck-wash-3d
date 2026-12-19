@@ -25,12 +25,12 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _Highlight: 0.5
-    - _RippleScale: 18
-    - _RippleSpeed: 2.5
+    - _Highlight: 0.9
+    - _RippleScale: 16
+    - _RippleSpeed: 1.35
     m_Colors:
-    - _DeepColor: {r: 0.19999996, g: 0.54999995, b: 0.9, a: 0.7}
+    - _DeepColor: {r: 0.42, g: 0.78, b: 0.86, a: 0.55}
     - _RippleCenter: {r: 0, g: 0, b: 0, a: 0}
-    - _ShallowColor: {r: 0.54999995, g: 0.85, b: 1, a: 0.55}
+    - _ShallowColor: {r: 0.86, g: 0.96, b: 0.98, a: 0.20}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

@@ -27,7 +27,9 @@ namespace DuckWash.Factory
 
         void Update()
         {
-            bool working = collector != null ? !collector.Paused : washer != null && washer.Unlocked && washer.Working > 0;
+            bool working = collector != null
+                ? collector.DucksPerMinute > 0f && !collector.Paused
+                : washer != null && washer.Unlocked && washer.Working > 0;
             spin = Mathf.MoveTowards(spin, working ? 1f : 0f, Time.deltaTime * 2f);
 
             if (rotor != null) rotor.Rotate(Vector3.right, rotorSpeed * spin * Time.deltaTime, Space.Self);

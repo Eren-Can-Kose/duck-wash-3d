@@ -169,7 +169,7 @@ namespace DuckWash.Collection
 
             bool allFound = true;
             foreach (DuckType type in station.Types)
-                if (!type.IsSecret && !IsDiscovered(type)) allFound = false;
+                if (type != rainbowDuck && !IsDiscovered(type)) allFound = false;
             if (allFound) TryQueue(rainbowDuck);
         }
 

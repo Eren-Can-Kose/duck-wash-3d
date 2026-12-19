@@ -30,6 +30,12 @@ namespace DuckWash.Items
         [SerializeField, Min(0f), Tooltip("> 0: while hand washing the duck turns by itself at this many degrees per second.")]
         float spinSpeed;
 
+        [Header("Carry equipment (facilities)")]
+        [SerializeField, Min(0), Tooltip("> 0: sets the player character's manual carry capacity (bag, basket, cart).")]
+        int carryCapacity;
+        [SerializeField, Min(0f), Tooltip("Extra walk speed fraction while owned (e.g. 0.15 = +15%).")]
+        float moveSpeedBonus;
+
         [Header("Visual")]
         [SerializeField, Tooltip("Tools: held at the brush point while scrubbing. Facilities: placed in the scene once owned.")]
         GameObject model;
@@ -52,5 +58,7 @@ namespace DuckWash.Items
         public float FeedDelay => feedDelay;
         public bool IsAutoFeed => feedDelay >= 0f;
         public float SpinSpeed => spinSpeed;
+        public int CarryCapacity => carryCapacity;
+        public float MoveSpeedBonus => moveSpeedBonus;
     }
 }

@@ -43,6 +43,7 @@ namespace DuckWash.Ads
         Action<bool> pendingReward;
         bool earned;
         bool realShowing;
+        bool sdkInitialized;
 
         public bool NoAds { get; set; }
         public bool IsShowing => overlay.activeSelf || realShowing;
@@ -55,7 +56,15 @@ namespace DuckWash.Ads
         void Awake()
         {
             overlay.SetActive(false);
-            if (!IsLive) return;
+            ConsentService.DecisionMade += TryInitSdk;
+            if (ConsentService.HasDecision) TryInitSdk();
+        }
+
+        void TryInitSdk()
+        {
+            if (sdkInitialized || !IsLive) return;
+            sdkInitialized = true;
+            ConsentService.ApplyToLevelPlay();
             LevelPlay.OnInitSuccess += OnInitSuccess;
             LevelPlay.OnInitFailed += error => Debug.LogWarning($"[Ads] LevelPlay init failed: {error.ErrorMessage}");
             LevelPlay.SetPauseGame(true);
@@ -64,6 +73,7 @@ namespace DuckWash.Ads
 
         void OnDestroy()
         {
+            ConsentService.DecisionMade -= TryInitSdk;
             LevelPlay.OnInitSuccess -= OnInitSuccess;
             rewarded?.DestroyAd();
             interstitial?.DestroyAd();

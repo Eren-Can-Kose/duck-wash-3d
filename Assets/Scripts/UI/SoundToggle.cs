@@ -23,6 +23,11 @@ namespace DuckWash.UI
         void Awake()
         {
             GetComponent<Button>().onClick.AddListener(Toggle);
+            RefreshFromPrefs();
+        }
+
+        public void RefreshFromPrefs()
+        {
             soundOn = PlayerPrefs.GetInt(SoundKey, 1) == 1;
             Apply();
         }

@@ -1,5 +1,6 @@
 using System.Collections;
 using DuckWash.Cleaning;
+using DuckWash.Factory;
 using DuckWash.Gameplay;
 using UnityEngine;
 using UnityEngine.UI;
@@ -17,6 +18,7 @@ namespace DuckWash.UI
         const float CropWidth = 0.7f;
 
         [SerializeField] WashStation station;
+        [SerializeField] AreaView areas;
         [SerializeField] Camera snapshotCamera;
         [SerializeField] CanvasGroup card;
         [SerializeField] RawImage beforeImage;
@@ -25,10 +27,13 @@ namespace DuckWash.UI
 
         RenderTexture before, after;
         Coroutine showRoutine;
+        Coroutine beforeRoutine;
+        bool hasBefore;
 
         void Awake()
         {
             if (snapshotCamera == null) snapshotCamera = Camera.main;
+            if (areas == null) areas = FindAnyObjectByType<AreaView>();
             card.gameObject.SetActive(false);
         }
 
@@ -50,10 +55,47 @@ namespace DuckWash.UI
             if (after != null) after.Release();
         }
 
-        void OnDuckArrived(DuckType type) => Snapshot(ref before, beforeImage);
+        void OnDuckArrived(DuckType type)
+        {
+            hasBefore = false;
+            if (beforeRoutine != null) StopCoroutine(beforeRoutine);
+            if (InHandArea())
+            {
+                Snapshot(ref before, beforeImage);
+                hasBefore = before != null;
+            }
+            else
+            {
+                beforeRoutine = StartCoroutine(WaitAndSnapBefore());
+            }
+        }
+
+        IEnumerator WaitAndSnapBefore()
+        {
+            while (!InHandArea() || ModalPanel.AnyOpen)
+            {
+                if (station.CurrentDuck == null || station.CurrentDuck.IsComplete)
+                {
+                    beforeRoutine = null;
+                    yield break;
+                }
+                yield return null;
+            }
+            Snapshot(ref before, beforeImage);
+            hasBefore = before != null;
+            beforeRoutine = null;
+        }
+
+        bool InHandArea() => areas == null || (areas.Current == Area.Hand && !areas.IsMoving);
 
         void OnDuckCleaned(CleanableSurface duck, int coins)
         {
+            if (beforeRoutine != null)
+            {
+                StopCoroutine(beforeRoutine);
+                beforeRoutine = null;
+            }
+            if (!hasBefore || !InHandArea()) return;
             if (showRoutine != null) StopCoroutine(showRoutine);
             showRoutine = StartCoroutine(Show());
         }

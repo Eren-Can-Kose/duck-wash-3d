@@ -42,6 +42,8 @@ namespace DuckWash.UI
         void Apply()
         {
             face.color = spin.On ? UiPalette.Pink : UiPalette.White;
+            var rootImg = button.GetComponent<Image>();
+            if (rootImg != null) rootImg.color = spin.On ? UiPalette.PinkDark : UiPalette.BorderDark;
             Color content = spin.On ? UiPalette.White : UiPalette.Ink;
             foreach (Graphic graphic in face.GetComponentsInChildren<Graphic>(true))
                 if (graphic != face) graphic.color = content;

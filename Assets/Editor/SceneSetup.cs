@@ -28,9 +28,13 @@ public static partial class SceneSetup
 
         SetupFeel(station, feedback, items, hud);
         SetupRetention(station, hud);
+        SetupVfx(feedback);
+        SetupStylizedTools();
+        SetupAtmosphere();
+        ToyPortraitGenerator.Generate();
 
         EditorSceneManager.MarkSceneDirty(station.gameObject.scene);
-        Debug.Log("SceneSetup: systems wired.");
+        Debug.Log("SceneSetup: systems, atmosphere, stylized tools & portraits wired.");
     }
 
     static partial void SetupRetention(WashStation station, GameHUD hud);

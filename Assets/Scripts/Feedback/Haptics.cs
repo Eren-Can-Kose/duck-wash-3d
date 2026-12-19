@@ -9,8 +9,21 @@ namespace DuckWash.Feedback
     /// </summary>
     public static class Haptics
     {
+        const string PrefKey = "haptics_on";
+
+        public static bool Enabled
+        {
+            get => PlayerPrefs.GetInt(PrefKey, 1) == 1;
+            set
+            {
+                PlayerPrefs.SetInt(PrefKey, value ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+        }
+
         public static void Light()
         {
+            if (!Enabled) return;
 #if UNITY_ANDROID && !UNITY_EDITOR
             AndroidVibrate(12, 60);
 #endif
@@ -18,6 +31,7 @@ namespace DuckWash.Feedback
 
         public static void Strong()
         {
+            if (!Enabled) return;
 #if UNITY_ANDROID && !UNITY_EDITOR
             AndroidVibrate(45, 220);
 #elif UNITY_IOS && !UNITY_EDITOR

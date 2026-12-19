@@ -14,6 +14,7 @@ namespace DuckWash.Factory
         [SerializeField] Camera view;
         [SerializeField] WashStation station;
         [SerializeField] GlassStorage glass;
+        [SerializeField] CollectorMachine collector;
         [SerializeField] GameHUD hud;
         [SerializeField, Tooltip("The glass panel's collider (Glass layer).")] Collider glassCollider;
         [SerializeField] LayerMask glassMask;
@@ -23,6 +24,11 @@ namespace DuckWash.Factory
 
         /// <summary>Raised when a tap on the glass brought a duck (for sound and feel).</summary>
         public event System.Action Tapped;
+
+        void Awake()
+        {
+            if (collector == null) collector = FindAnyObjectByType<CollectorMachine>();
+        }
 
         void Update()
         {
@@ -35,7 +41,10 @@ namespace DuckWash.Factory
             if (!tap.Poll(out Vector2 position)) return;
             if (!Physics.Raycast(view.ScreenPointToRay(position), out RaycastHit hit, maxDistance, glassMask) || hit.collider != glassCollider) return;
 
-            if (glass.Count == 0) hud.ShowBanner("CAM BOŞ", "Toplayıcı yeni ördek getiriyor");
+            if (glass.Count == 0)
+            {
+                hud.ShowBanner("CAM BOŞ", "Toplayıcı yeni ördek getiriyor");
+            }
             else if (station.RequestDuck()) Tapped?.Invoke();
         }
     }

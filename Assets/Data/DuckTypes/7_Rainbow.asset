@@ -30,7 +30,7 @@ MonoBehaviour:
   chancePerLevel: 0
   isBoss: 0
   secret: 1
-  hint: "Di\u011Fer b\xFCt\xFCn \xF6rdek t\xFCrlerini ke\u015Ffet."
+  hint: "Di\u011Fer t\xFCm oyuncak t\xFCrlerini ke\u015Ffet."
   incomePerMinute: 10
   model: {fileID: 2282527497404384518, guid: e0565a25d5f05b5479837bc10e0ecf41, type: 3}
   accessory: {fileID: 0}

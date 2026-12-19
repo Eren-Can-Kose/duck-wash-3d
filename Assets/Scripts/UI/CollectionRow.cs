@@ -23,6 +23,7 @@ namespace DuckWash.UI
         [SerializeField] Image rarityPill;
         [SerializeField] TMP_Text rarityText;
         [SerializeField] TMP_Text masteryText;
+        [SerializeField] Image[] masteryPips;
 
         void OnEnable()
         {
@@ -40,19 +41,34 @@ namespace DuckWash.UI
 
             if (!collection.IsDiscovered(type))
             {
-                iconImage.color = UiPalette.InkSoft;
+                iconImage.color = new Color(UiPalette.Ink.r, UiPalette.Ink.g, UiPalette.Ink.b, 0.78f);
                 titleText.text = "???";
                 descriptionText.text = type.IsSecret ? $"Gizli: {type.Hint}" : "Henüz bulunmadı.";
                 masteryText.text = "";
+                SetPips(0, false);
                 return;
             }
 
-            iconImage.color = type.Recolor > 0f ? type.CleanColor : UiPalette.Ink;
+            // Full-colour 3D studio portraits render cleanly at pure white tint.
+            iconImage.color = Color.white;
             titleText.text = type.Title;
             int next = collection.NextMasteryAt(type);
+            int level = collection.Mastery(type);
             string progress = next > 0 ? $"{collection.Count(type)}/{next} yıkama" : $"{collection.Count(type)} yıkama (maks.)";
             descriptionText.text = $"{progress}\nVitrin: +{collection.IncomeOf(type):0.#}/dk • ×{type.RewardMultiplier:0.#} ödül";
-            masteryText.text = $"Usta {collection.Mastery(type)}/{CollectionManager.MasteryThresholds.Length}";
+            masteryText.text = $"Usta {level}/{CollectionManager.MasteryThresholds.Length}";
+            SetPips(level, true);
+        }
+
+        void SetPips(int level, bool visible)
+        {
+            if (masteryPips == null) return;
+            for (int i = 0; i < masteryPips.Length; i++)
+            {
+                if (masteryPips[i] == null) continue;
+                masteryPips[i].transform.parent.gameObject.SetActive(visible);
+                masteryPips[i].color = i < level ? UiPalette.Pink : UiPalette.Tile;
+            }
         }
     }
 }

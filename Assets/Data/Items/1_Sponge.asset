@@ -14,12 +14,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DuckWash.Items.ItemDefinition
   id: sponge
   title: "S\xFCnger"
-  description: "Standart, yava\u015F silen temel s\xFCnger."
+  description: "Standart temel s\xFCnger. G\xFC\xE7 \xD71 \xB7 Alan \xD71"
   icon: {fileID: 21300000, guid: b818098ab7c3e874d8d3ef146adedf57, type: 3}
   kind: 0
   cost: 60
   strengthMultiplier: 1
   radiusMultiplier: 1
+  feedDelay: -1
+  spinSpeed: 0
+  carryCapacity: 0
+  moveSpeedBonus: 0
   model: {fileID: 7603083722525718797, guid: 6900bd6e39dca434da8e90a73b57be1b, type: 3}
-  scrubLoop: {fileID: 0}
+  scrubLoop: {fileID: 8300000, guid: a872c65f8b2db05498ad6b4744bc9cf0, type: 3}
   hapticInterval: 0.11

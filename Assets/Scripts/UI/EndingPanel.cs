@@ -25,7 +25,11 @@ namespace DuckWash.UI
             goal.GoalReached += Open;
         }
 
-        void OnDestroy() => goal.GoalReached -= Open;
+        protected override void OnDestroy()
+        {
+            base.OnDestroy();
+            if (goal != null) goal.GoalReached -= Open;
+        }
 
         protected override void OnOpened()
         {

@@ -48,6 +48,7 @@ namespace DuckWash.UI
         [SerializeField] TMP_Text collectorUnlockLabel;
 
         float refreshTimer;
+        LayoutElement backLayout;
 
         void Awake()
         {
@@ -55,8 +56,11 @@ namespace DuckWash.UI
             if (overviewButton != null) overviewButton.onClick.AddListener(areas.Back);
             unlockButton.onClick.AddListener(() => machines.TryUnlockWasher());
             collectorUnlockButton.onClick.AddListener(() => machines.TryUnlockCollector());
+            backLayout = backButton.GetComponent<LayoutElement>();
             foreach (CanvasGroup group in All()) Set(group, 0f);
             Set(backGroup, 0f);
+            if (backLayout != null) backLayout.ignoreLayout = true;
+            backButton.gameObject.SetActive(false);
         }
 
         void Update()
@@ -66,7 +70,13 @@ namespace DuckWash.UI
             Fade(handGroups, Showing(Area.Hand), step);
             Fade(collectorGroups, Showing(Area.Collector), step);
             Fade(washerGroups, Showing(Area.Washer), step);
-            FadeOne(backGroup, !areas.IsMoving && areas.Current != Area.Overview, step);
+            bool showBack = !areas.IsMoving && areas.Current != Area.Overview;
+            if (backButton.gameObject.activeSelf != showBack)
+            {
+                if (backLayout != null) backLayout.ignoreLayout = !showBack;
+                backButton.gameObject.SetActive(showBack);
+                Set(backGroup, showBack ? 1f : 0f);
+            }
 
             if (areas.Current == Area.Overview) PlacePlates();
             refreshTimer -= Time.unscaledDeltaTime;
@@ -80,7 +90,12 @@ namespace DuckWash.UI
         void PlacePlates()
         {
             for (int i = 0; i < plates.Length; i++)
-                plates[i].position = view.WorldToScreenPoint(plateAnchors[i].position);
+            {
+                Vector3 sp = view.WorldToScreenPoint(plateAnchors[i].position);
+                bool inFront = sp.z > 0.4f;
+                if (plates[i].gameObject.activeSelf != inFront) plates[i].gameObject.SetActive(inFront);
+                if (inFront) plates[i].position = sp;
+            }
         }
 
         void RefreshTexts()

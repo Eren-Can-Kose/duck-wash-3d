@@ -20,6 +20,10 @@ MonoBehaviour:
   cost: 300
   strengthMultiplier: 1.25
   radiusMultiplier: 1.5
+  feedDelay: -1
+  spinSpeed: 0
+  carryCapacity: 0
+  moveSpeedBonus: 0
   model: {fileID: 5919943858613632414, guid: e63e916c744c62f42a79e695aacdcaf2, type: 3}
-  scrubLoop: {fileID: 0}
+  scrubLoop: {fileID: 8300000, guid: fd05ea070e4a9c14fb747f865f155701, type: 3}
   hapticInterval: 0.05

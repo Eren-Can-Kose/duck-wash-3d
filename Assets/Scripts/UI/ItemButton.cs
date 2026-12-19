@@ -54,20 +54,24 @@ namespace DuckWash.UI
             priceGroup.SetActive(!owned);
             costText.text = item.Cost.ToString("N0");
 
+            var pressable = actionButton.GetComponent<PressableButton>();
             if (!owned)
             {
                 actionLabel.text = "Satın Al";
                 actionButton.interactable = wallet.Coins >= item.Cost;
+                if (pressable != null) pressable.SetEquippedVisual(false);
             }
             else if (isTool && manager.EquippedTool != item)
             {
                 actionLabel.text = "Kuşan";
                 actionButton.interactable = true;
+                if (pressable != null) pressable.SetEquippedVisual(false);
             }
             else
             {
                 actionLabel.text = isTool ? "Kullanılıyor" : "Sahipsin";
                 actionButton.interactable = false;
+                if (pressable != null) pressable.SetEquippedVisual(true);
             }
         }
     }

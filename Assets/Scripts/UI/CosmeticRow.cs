@@ -50,6 +50,8 @@ namespace DuckWash.UI
             priceGroup.SetActive(!owned);
             costText.text = cosmetic.Cost.ToString("N0");
             actionButton.interactable = !worn && (owned || wallet.Coins >= cosmetic.Cost);
+            var pressable = actionButton.GetComponent<PressableButton>();
+            if (pressable != null) pressable.SetEquippedVisual(worn);
         }
     }
 }

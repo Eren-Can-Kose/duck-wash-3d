@@ -1,3 +1,4 @@
+using System.Collections;
 using DuckWash.Ads;
 using DuckWash.Progression;
 using TMPro;
@@ -8,7 +9,8 @@ namespace DuckWash.UI
 {
     /// <summary>
     /// "Görevler" modal: the 7-day calendar with Al / 2x Al (ad) on top and the daily + weekly quests below.
-    /// Opens by itself once per day when the calendar can be claimed; the bottom-bar button shows a dot when anything is ready.
+    /// Opens by itself once per day when the calendar can be claimed (after WelcomeBack closes if both trigger);
+    /// the bottom-bar button shows a dot when anything is ready.
     /// </summary>
     public class DailyPanel : ModalPanel
     {
@@ -59,10 +61,15 @@ namespace DuckWash.UI
             quests.Changed -= Refresh;
         }
 
-        void Start()
+        IEnumerator Start()
         {
             Refresh();
-            if (daily.CanClaim) Open();
+            if (!daily.CanClaim) yield break;
+            // Wait two frames so OfflineEarnings can open WelcomeBackPanel first; never stack on top of another modal.
+            yield return null;
+            yield return null;
+            while (AnyOpen) yield return null;
+            if (daily.CanClaim && !IsOpen) Open();
         }
 
         protected override void OnOpened() => Refresh();
@@ -75,8 +82,12 @@ namespace DuckWash.UI
             for (int i = 0; i < dayTiles.Length; i++)
             {
                 bool past = i < current;
-                dayTiles[i].color = i == current && canClaim ? TodayColor : past ? PastColor : FutureColor;
-                dayRewards[i].text = $"{daily.RewardFor(i):N0}" + (i == DailyRewards.Days - 1 ? "\n+Altın Ördek" : "");
+                bool today = i == current && canClaim;
+                dayTiles[i].color = today ? TodayColor : past ? PastColor : FutureColor;
+                Color contentColor = today ? UiPalette.White : UiPalette.Ink;
+                foreach (Graphic g in dayTiles[i].GetComponentsInChildren<Graphic>(true))
+                    if (g != dayTiles[i]) g.color = (!today && g.name == "Coin") ? UiPalette.Gold : contentColor;
+                dayRewards[i].text = $"{daily.RewardFor(i):N0}" + (i == DailyRewards.Days - 1 ? "\n+Altın Balina" : "");
             }
             claimButton.interactable = doubleButton.interactable = canClaim;
             claimLabel.text = canClaim ? "Ödülü Al" : "Alındı";

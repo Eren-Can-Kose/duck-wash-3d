@@ -46,11 +46,11 @@ namespace DuckWash.UI
 
         static void Paint(Image cell, bool on)
         {
-            cell.color = on ? UiPalette.Pink : UiPalette.White;
+            cell.color = on ? UiPalette.Pink : new Color(1f, 1f, 1f, 0f);
             foreach (Graphic graphic in cell.GetComponentsInChildren<Graphic>(true))
             {
                 if (graphic == cell || graphic.transform.parent.name == "Badge" || graphic.name == "Badge") continue;
-                graphic.color = on ? UiPalette.White : UiPalette.Ink;
+                graphic.color = on ? UiPalette.White : UiPalette.InkSoft;
             }
         }
     }

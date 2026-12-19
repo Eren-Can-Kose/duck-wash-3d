@@ -240,8 +240,15 @@ namespace DuckWash.Save
             PlayerPrefs.SetString(EquippedToolKey, items.EquippedTool != null ? items.EquippedTool.Id : "");
         }
 
-        [ContextMenu("Kaydı Sil (Delete Save)")]
-        void DeleteSave()
+        /// <summary>Resets gameplay progress (keeping paid non-consumable IAP flags) and reloads the scene.</summary>
+        public void ResetProgressKeepPurchases()
+        {
+            ClearGameplayKeys();
+            PlayerPrefs.Save();
+            UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
+        }
+
+        void ClearGameplayKeys()
         {
             PlayerPrefs.DeleteKey(CoinsKey);
             foreach (UpgradeDefinition upgrade in upgrades.Definitions)
@@ -266,10 +273,19 @@ namespace DuckWash.Save
             foreach (string key in DuckWash.Progression.GoalTracker.Keys)
                 PlayerPrefs.DeleteKey(key);
             foreach (string key in new[] { "last_seen", "daily.day", "daily.last", "quest.day", "quest.week", "quest.state", "location",
-                         "iap.no_ads", "iap.starter_pack", "iap.tx", "cosmetic_eq.Tub", "cosmetic_eq.Water", "cosmetic_eq.Foam", "cosmetic_eq.Tool" })
+                         "turntable_on", "onboarding.done", "cosmetic_eq.Tub", "cosmetic_eq.Water", "cosmetic_eq.Foam", "cosmetic_eq.Tool" })
                 PlayerPrefs.DeleteKey(key);
-            foreach (DuckWash.Cosmetics.CosmeticDefinition cosmetic in cosmetics.Cosmetics)
-                PlayerPrefs.DeleteKey("cosmetic." + cosmetic.Id);
+            if (cosmetics != null)
+                foreach (DuckWash.Cosmetics.CosmeticDefinition cosmetic in cosmetics.Cosmetics)
+                    PlayerPrefs.DeleteKey("cosmetic." + cosmetic.Id);
+        }
+
+        [ContextMenu("Kaydı Sil (Delete Save)")]
+        void DeleteSave()
+        {
+            ClearGameplayKeys();
+            foreach (string key in new[] { "sound_on", "haptics_on", "privacy.consent_set", "privacy.personalized", "iap.no_ads", "iap.starter_pack", "iap.tx" })
+                PlayerPrefs.DeleteKey(key);
             PlayerPrefs.Save();
             Debug.Log("Duck Wash save deleted. Restart Play mode to start fresh.");
         }

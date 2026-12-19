@@ -14,14 +14,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DuckWash.Items.ItemDefinition
   id: latch
   title: "Kap\u0131 Mandal\u0131"
-  description: "Y\u0131kamadan 3 sn sonra s\u0131radaki \xF6rdek kendili\u011Finden gelir."
+  description: "Y\u0131kamadan 2 sn sonra s\u0131radaki \xF6rdek kendili\u011Finden gelir."
   icon: {fileID: 21300000, guid: 0884c02d2533773448a8247a95c920eb, type: 3}
   kind: 1
   cost: 2000
   strengthMultiplier: 1
   radiusMultiplier: 1
-  feedDelay: 3
+  feedDelay: 2
   spinSpeed: 0
+  carryCapacity: 0
+  moveSpeedBonus: 0
   model: {fileID: 0}
   scrubLoop: {fileID: 0}
   hapticInterval: 0.09

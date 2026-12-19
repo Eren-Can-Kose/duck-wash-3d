@@ -17,6 +17,7 @@ namespace DuckWash.UI
             closeButton.onClick.AddListener(Close);
             doneButton.onClick.AddListener(Close);
             panel.SetActive(false);
+            ModalPanel.RegisterExternal(panel);
         }
 
         public void Open() => panel.SetActive(true);

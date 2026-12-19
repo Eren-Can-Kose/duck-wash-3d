@@ -48,6 +48,21 @@ namespace DuckWash.Upgrades
         public override string LockReason(UpgradeDefinition upgrade) =>
             upgrade.RequiredItem != null && !items.IsOwned(upgrade.RequiredItem) ? $"Önce {upgrade.RequiredItem.Title} satın al." : null;
 
+        public override string Describe(UpgradeDefinition upgrade)
+        {
+            int level = GetLevel(upgrade), next = level + 1;
+            if (upgrade == cleaningPower)
+                return Change(upgrade, $"{upgrade.ValueAt(level):0.#}", $"{upgrade.ValueAt(next):0.#}");
+            if (upgrade == brushRadius)
+                return Change(upgrade, $"{upgrade.ValueAt(level):0.00}", $"{upgrade.ValueAt(next):0.00}");
+            if (upgrade == duckValue)
+                return Change(upgrade, $"{Mathf.RoundToInt(upgrade.ValueAt(level))} altın", $"{Mathf.RoundToInt(upgrade.ValueAt(next))} altın");
+            return upgrade.Description;
+        }
+
+        string Change(UpgradeDefinition upgrade, string now, string next) =>
+            IsMaxed(upgrade) ? $"{upgrade.Description} Şu an: {now}" : $"{upgrade.Description} {now} → {next}";
+
         protected override void Apply()
         {
             brush.Strength = cleaningPower.ValueAt(GetLevel(cleaningPower)) * items.StrengthMultiplier * boosts.StrengthMultiplier;

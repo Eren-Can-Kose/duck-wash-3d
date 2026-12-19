@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using DuckWash.Collection;
 using DuckWash.Economy;
+using DuckWash.Factory;
+using DuckWash.Gameplay;
 using DuckWash.Items;
 using UnityEngine;
 using UnityEngine.Purchasing;
@@ -28,6 +31,9 @@ namespace DuckWash.Ads
         [SerializeField] Wallet wallet;
         [SerializeField] ItemManager items;
         [SerializeField] AdService ads;
+        [SerializeField] WashStation station;
+        [SerializeField] MachineUpgrades machines;
+        [SerializeField] CollectionManager collection;
         [SerializeField, Tooltip("Tool given by the starter pack.")] ItemDefinition starterTool;
         [SerializeField, Tooltip("Store product IDs are this prefix + no_ads / starter_pack / coins_small / coins_big.")]
         string productIdPrefix = "com.duckwash.";
@@ -73,8 +79,42 @@ namespace DuckWash.Ads
 
         void Awake()
         {
+            if (station == null) station = FindAnyObjectByType<WashStation>();
+            if (machines == null) machines = FindAnyObjectByType<MachineUpgrades>();
+            if (collection == null) collection = FindAnyObjectByType<CollectionManager>();
             ads.NoAds = IsOwned(Product.NoAds);
             Connect();
+        }
+
+        /// <summary>Coins granted by a coin pack: scales with current factory + showcase hourly income (with GDD floors).</summary>
+        public int CoinsFor(Product product)
+        {
+            if (product != Product.CoinsSmall && product != Product.CoinsBig) return 0;
+            double perHour = 0;
+            if (collection != null) perHour += collection.IncomePerMinute * 60.0;
+            if (machines != null && machines.WasherUnlocked && station != null)
+            {
+                FactoryState st = machines.State(0, 0, station.RewardFor(null));
+                FactoryResult sim = FactoryMath.Simulate(st, 3600);
+                perHour += sim.coins;
+            }
+            if (product == Product.CoinsSmall)
+            {
+                int scaled = RoundNice(perHour * 2.0, 500);
+                return Mathf.Max(5000, scaled);
+            }
+            else
+            {
+                int scaled = RoundNice(perHour * 12.0, 1000);
+                return Mathf.Max(25000, scaled);
+            }
+        }
+
+        static int RoundNice(double value, int step)
+        {
+            if (value <= 0) return 0;
+            double clamped = Math.Min(value, int.MaxValue - step);
+            return (int)(Math.Round(clamped / step) * step);
         }
 
         async void Connect()
@@ -203,8 +243,8 @@ namespace DuckWash.Ads
                     wallet.Add(2000);
                     if (starterTool != null) items.Grant(starterTool);
                     break;
-                case Product.CoinsSmall: wallet.Add(5000); break;
-                case Product.CoinsBig: wallet.Add(25000); break;
+                case Product.CoinsSmall: wallet.Add(CoinsFor(Product.CoinsSmall)); break;
+                case Product.CoinsBig: wallet.Add(CoinsFor(Product.CoinsBig)); break;
             }
             if (IsOneTime(product)) SetOwned(product);
             PlayerPrefs.Save();

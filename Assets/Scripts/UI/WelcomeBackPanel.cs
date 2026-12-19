@@ -29,7 +29,11 @@ namespace DuckWash.UI
             offline.Ready += Show;
         }
 
-        void OnDestroy() => offline.Ready -= Show;
+        protected override void OnDestroy()
+        {
+            base.OnDestroy();
+            if (offline != null) offline.Ready -= Show;
+        }
 
         void Show(int coins, int minutes, int machineDucks)
         {

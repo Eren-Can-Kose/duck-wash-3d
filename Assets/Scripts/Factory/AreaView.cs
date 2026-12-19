@@ -5,10 +5,7 @@ using UnityEngine;
 
 namespace DuckWash.Factory
 {
-    /// <summary>
-    /// Moves the camera between the overhead view and the three areas: 0.8 s, smoothstep on position, slerp on rotation.
-    /// The brush only works in the hand area when the camera is still. Leaving an area never touches the duck in the tub.
-    /// </summary>
+    /// <summary>Moves the camera between the overhead factory view and the three stations. Disables brushing outside Hand.</summary>
     public class AreaView : MonoBehaviour
     {
         [SerializeField] Camera view;
@@ -19,10 +16,6 @@ namespace DuckWash.Factory
         public Area Current { get; private set; } = Area.Overview;
         public bool IsMoving { get; private set; }
 
-        /// <summary>Raised when a zoom starts, with the target area (area UI hides now).</summary>
-        public event Action<Area> Leaving;
-
-        /// <summary>Raised when a zoom ends, with the new area (area UI shows now).</summary>
         public event Action<Area> Changed;
 
         void Start()
@@ -45,7 +38,6 @@ namespace DuckWash.Factory
         {
             IsMoving = true;
             UpdateBrush();
-            Leaving?.Invoke(area);
 
             Transform cam = view.transform;
             Vector3 fromPosition = cam.position;
@@ -63,9 +55,12 @@ namespace DuckWash.Factory
             Current = area;
             IsMoving = false;
             UpdateBrush();
-            Changed?.Invoke(area);
+            Changed?.Invoke(Current);
         }
 
-        void UpdateBrush() => brush.enabled = Current == Area.Hand && !IsMoving;
+        void UpdateBrush()
+        {
+            if (brush != null) brush.enabled = Current == Area.Hand && !IsMoving;
+        }
     }
 }

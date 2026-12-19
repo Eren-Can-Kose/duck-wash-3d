@@ -17,7 +17,7 @@ namespace DuckWash.Cleaning
         const int MaskResolution = 256;
         const float CompleteThreshold = 0.85f;
         // Texels facing away from the hit normal are skipped so thin parts are not cleaned through.
-        const float MinNormalDot = 0.2f;
+        const float MinNormalDot = 0.1f;
         // Texels of empty UV space next to islands copy their neighbour, hiding seams under bilinear filtering.
         const int PaddingTexels = 2;
 

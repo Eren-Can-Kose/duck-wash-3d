@@ -1,5 +1,6 @@
 using System.Collections;
 using DuckWash.Cleaning;
+using DuckWash.Collection;
 using DuckWash.Economy;
 using DuckWash.Factory;
 using DuckWash.Gameplay;
@@ -8,17 +9,20 @@ using UnityEngine;
 
 namespace DuckWash.UI
 {
-    /// <summary>Coin counter, duck label, cleaning progress card, "+coins" popups (hand and washer) and the first-time controls hint.</summary>
+    /// <summary>Coin counter, area/duck label, cleaning progress card, Kusursuz timer, "+coins" popups (hand and washer) and the first-time controls hint.</summary>
     public class GameHUD : MonoBehaviour
     {
         [SerializeField] WashStation station;
         [SerializeField] Wallet wallet;
         [SerializeField] GlassStorage glass;
+        [SerializeField] CollectorMachine collector;
         [SerializeField] WasherMachine washer;
+        [SerializeField] CollectionManager collection;
         [SerializeField] AreaView areas;
         [SerializeField, Tooltip("Washer coin popups rise from here.")] Transform washerPopupPoint;
         [SerializeField] TMP_Text coinText;
         [SerializeField] TMP_Text progressPercentText;
+        [SerializeField] TMP_Text parTimerText;
         [SerializeField] TMP_Text duckStageText;
         [SerializeField] TMP_Text duckTitleText;
         [SerializeField] RectTransform progressFill;
@@ -52,11 +56,15 @@ namespace DuckWash.UI
         int shownPercent = -1;
         int shownDucks = -1, shownGlass = -1, shownCapacity = -1;
         bool shownWaiting;
+        Area shownArea = (Area)(-1);
+        float areaLabelTimer;
         Vector2 hintBasePosition;
         RectTransform hintRect;
 
         void Awake()
         {
+            if (collector == null) collector = FindAnyObjectByType<CollectorMachine>();
+            if (collection == null) collection = FindAnyObjectByType<CollectionManager>();
             hintRect = controlsHint.transform as RectTransform;
             if (hintRect != null) hintBasePosition = hintRect.anchoredPosition;
             rareBanner.gameObject.SetActive(false);
@@ -83,7 +91,7 @@ namespace DuckWash.UI
 
         void OnWasherWashed(DuckType type, int coins)
         {
-            if (areas.Current == Area.Washer && !areas.IsMoving) StartCoroutine(PlayCoinPopup(washerPopupPoint.position, coins));
+            if (areas.Current == Area.Washer && !areas.IsMoving && !ModalPanel.AnyOpen) StartCoroutine(PlayCoinPopup(washerPopupPoint.position, coins));
         }
 
         void OnDuckArrived(DuckType type)
@@ -134,13 +142,35 @@ namespace DuckWash.UI
                 progressPercentText.text = $"%{percent}";
             }
 
-            if (station.DucksCleaned != shownDucks || glass.Count != shownGlass || glass.Capacity != shownCapacity)
+            if (parTimerText != null)
             {
+                if (station.IsWithinParTime)
+                {
+                    int streak = collection != null ? collection.PerfectStreak : 0;
+                    string streakTag = streak > 0 ? $" • SERİ {streak}/3" : "";
+                    parTimerText.text = $"KUSURSUZ {station.ParTimeRemaining:0.0}sn{streakTag}";
+                    parTimerText.color = station.ParTimeRemaining <= 3f ? UiPalette.Pink : UiPalette.InkSoft;
+                }
+                else
+                {
+                    parTimerText.text = "";
+                }
+            }
+
+            Area currentArea = areas != null ? areas.Current : Area.Hand;
+            areaLabelTimer -= Time.unscaledDeltaTime;
+            bool areaChanged = currentArea != shownArea;
+            if (areaChanged || areaLabelTimer <= 0f || station.DucksCleaned != shownDucks || glass.Count != shownGlass || glass.Capacity != shownCapacity ||
+                station.WaitingForDuck != shownWaiting || (station.CurrentType != null && station.CurrentType != shownType))
+            {
+                shownArea = currentArea;
+                areaLabelTimer = 0.25f;
                 shownDucks = station.DucksCleaned;
                 shownGlass = glass.Count;
                 shownCapacity = glass.Capacity;
-                duckStageText.text = $"Ördek #{shownDucks + 1:N0} • Cam {shownGlass}/{shownCapacity}";
-                shownType = null; // refresh the title (waiting text depends on the glass)
+                shownWaiting = station.WaitingForDuck;
+                shownType = station.CurrentType;
+                UpdateAreaCell(currentArea);
             }
 
             if (controlsHint.activeSelf && station.DucksCleaned > 0) controlsHint.SetActive(false);
@@ -148,13 +178,6 @@ namespace DuckWash.UI
             {
                 float wave = Mathf.Sin(Time.time * 2f * Mathf.PI / hintBouncePeriod);
                 hintRect.anchoredPosition = hintBasePosition + Vector2.up * (wave * hintBounceHeight);
-            }
-
-            if (station.WaitingForDuck != shownWaiting || (station.CurrentType != null && station.CurrentType != shownType))
-            {
-                shownWaiting = station.WaitingForDuck;
-                shownType = station.CurrentType;
-                duckTitleText.text = shownWaiting ? (glass.Count > 0 ? "Cama dokun!" : "Cam boş") : shownType.Title;
             }
 
             if (station.CurrentReward != shownReward) SetCoinText(wallet.Coins);
@@ -176,6 +199,33 @@ namespace DuckWash.UI
             }
         }
 
+        void UpdateAreaCell(Area area)
+        {
+            switch (area)
+            {
+                case Area.Overview:
+                    duckStageText.text = "BANYO FABRİKASI";
+                    duckTitleText.text = $"Cam {shownGlass}/{shownCapacity}";
+                    break;
+                case Area.Collector:
+                    duckStageText.text = "TOPLAYICI";
+                    duckTitleText.text = collector != null && collector.DucksPerMinute > 0f
+                        ? (collector.Paused ? "DOLU" : $"{collector.DucksPerMinute:0.#} ördek/dk")
+                        : "Kilitli";
+                    break;
+                case Area.Washer:
+                    duckStageText.text = "YIKAYICI";
+                    duckTitleText.text = washer != null && washer.Unlocked
+                        ? $"{washer.DucksPerMinute:0.#} ördek/dk"
+                        : "Kilitli";
+                    break;
+                default:
+                    duckStageText.text = $"Ördek #{shownDucks + 1:N0} • Cam {shownGlass}/{shownCapacity}";
+                    duckTitleText.text = shownWaiting ? (shownGlass > 0 ? "Cama dokun!" : "Cam boş") : (shownType != null ? shownType.Title : "");
+                    break;
+            }
+        }
+
         /// <summary>Briefly enlarges the progress card (25/50/75 % steps).</summary>
         public void PulseProgress() => pulseTime = 0f;
 
@@ -193,6 +243,7 @@ namespace DuckWash.UI
         IEnumerator PlayCoinPopup(Vector3 worldPosition, int coins)
         {
             TMP_Text popup = Instantiate(coinPopupTemplate, coinPopupTemplate.transform.parent);
+            popup.transform.SetSiblingIndex(coinPopupTemplate.transform.GetSiblingIndex());
             popup.text = $"+{coins}";
             popup.gameObject.SetActive(true);
             PlaceIcon(popup);

@@ -18,8 +18,47 @@ namespace DuckWash.Items
         public IReadOnlyList<ItemDefinition> Items => items;
         public ItemDefinition EquippedTool { get; private set; }
 
+        public const int BaseCarryCapacity = 4;
+
         public float StrengthMultiplier => Multiplier(item => item.StrengthMultiplier);
         public float RadiusMultiplier => Multiplier(item => item.RadiusMultiplier);
+
+        /// <summary>Maximum dirty ducks the player character can carry at once from the pile.</summary>
+        public int CarryCapacity
+        {
+            get
+            {
+                int best = BaseCarryCapacity;
+                foreach (ItemDefinition item in owned)
+                    if (item.CarryCapacity > best) best = item.CarryCapacity;
+                return best;
+            }
+        }
+
+        /// <summary>Character walk speed multiplier from owned carry equipment.</summary>
+        public float MoveSpeedMultiplier
+        {
+            get
+            {
+                float bonus = 0f;
+                foreach (ItemDefinition item in owned)
+                    if (item.MoveSpeedBonus > bonus) bonus = item.MoveSpeedBonus;
+                return 1f + bonus;
+            }
+        }
+
+        /// <summary>0 = hands, 1 = bag, 2 = basket, 3 = rolling cart.</summary>
+        public int CarryTier
+        {
+            get
+            {
+                int cap = CarryCapacity;
+                if (cap >= 32) return 3;
+                if (cap >= 16) return 2;
+                if (cap >= 8) return 1;
+                return 0;
+            }
+        }
 
         // GameSave may call Load before or after this Awake, so neither may undo the other.
         void Awake()

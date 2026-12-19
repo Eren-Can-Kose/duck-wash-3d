@@ -45,5 +45,12 @@ crashlytics-build.properties
 .DS_Store
 Thumbs.db
 
-# Brainstorm mockups
+# Brainstorm & tool artifacts
 .superpowers/
+.utmp/
+graphify-out/
+
+# Release signing keystore (keep backed up safely offline!)
+/[Kk]eystore*/
+*.keystore
+*.jks

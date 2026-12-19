@@ -1,20 +1,28 @@
 using DuckWash.Gameplay;
 using DuckWash.Items;
+using DuckWash.UI;
 using UnityEngine;
 
 namespace DuckWash.Factory
 {
     /// <summary>
-    /// Brings the next duck from the glass once the tub is empty: after AutoDeliverDelay once the collector has an upgrade,
-    /// or sooner with an auto-feed item (Kapı Mandalı, Yaylı Kapak, Sürekli Akış). Without either the player taps the glass.
+    /// Brings the next duck from the glass once the tub is empty and the player is in the hand area with no modal open:
+    /// after AutoDeliverDelay once the collector has an upgrade, or sooner with an auto-feed item (Kapı Mandalı, Yaylı Kapak, Sürekli Akış).
+    /// Without either the player taps the glass.
     /// </summary>
     public class AutoFeed : MonoBehaviour
     {
         [SerializeField] WashStation station;
         [SerializeField] ItemManager items;
         [SerializeField] MachineUpgrades machines;
+        [SerializeField] AreaView areas;
 
         float waitingSince = -1f;
+
+        void Awake()
+        {
+            if (areas == null) areas = FindAnyObjectByType<AreaView>();
+        }
 
         /// <summary>Shortest delay of the upgraded collector and the owned auto-feed items, or -1 when the player taps.</summary>
         public float Delay
@@ -30,7 +38,8 @@ namespace DuckWash.Factory
 
         void Update()
         {
-            if (!station.WaitingForDuck)
+            bool inHand = areas == null || (areas.Current == Area.Hand && !areas.IsMoving);
+            if (!station.WaitingForDuck || !inHand || ModalPanel.AnyOpen)
             {
                 waitingSince = -1f;
                 return;

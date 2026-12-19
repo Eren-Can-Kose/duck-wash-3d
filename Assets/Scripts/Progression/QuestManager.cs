@@ -92,11 +92,13 @@ namespace DuckWash.Progression
 
             var random = new System.Random(today.Year * 1000 + today.DayOfYear);
             var pool = new List<Quest>(DailyPool);
-            for (int i = 0; i < DailyCount; i++)
+            for (int i = 0; i < DailyCount && pool.Count > 0; i++)
             {
                 int pick = random.Next(pool.Count);
-                quests.Add(pool[pick]);
-                pool.RemoveAt(pick);
+                Quest chosen = pool[pick];
+                quests.Add(chosen);
+                // Avoid rolling two quests of the same goal type (e.g. 20 & 35 ducks) on the same day.
+                pool.RemoveAll(q => q.Goal == chosen.Goal);
             }
             quests.AddRange(WeeklyQuests);
             progress = new int[quests.Count];

@@ -45,6 +45,9 @@ namespace DuckWash.Factory
             GlassDelivered = Math.Max(0, glassDelivered);
         }
 
+        /// <summary>True once the collector machine has been unlocked.</summary>
+        public bool Unlocked => upgrades != null && upgrades.CollectorUnlocked;
+
         /// <summary>Counts ducks the collector brought while the game was closed.</summary>
         public void AddOffline(int produced, int toGlass)
         {
@@ -63,8 +66,8 @@ namespace DuckWash.Factory
 
             if (!upgrades.CollectorUnlocked)
             {
-                timer = 0f;
                 if (glass.Count == 0) Place(null);
+                timer = 0f;
                 return;
             }
 

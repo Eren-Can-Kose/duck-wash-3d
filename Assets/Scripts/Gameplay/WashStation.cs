@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using DuckWash.Cleaning;
 using DuckWash.Economy;
 using DuckWash.Factory;
+using DuckWash.UI;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
@@ -27,6 +28,9 @@ namespace DuckWash.Gameplay
         static readonly int CleanGlossId = Shader.PropertyToID("_CleanGloss");
         static readonly int DirtColorId = Shader.PropertyToID("_DirtColor");
         static readonly int DirtColorDarkId = Shader.PropertyToID("_DirtColorDark");
+        static readonly int WaterSplashTimeId = Shader.PropertyToID("_WaterSplashTime");
+        static readonly int WaterSplashStrengthId = Shader.PropertyToID("_WaterSplashStrength");
+        static readonly int WaterSplashPosId = Shader.PropertyToID("_WaterSplashPos");
 
         [Header("References")]
         [SerializeField] CleanableSurface duckPrefab;
@@ -50,12 +54,15 @@ namespace DuckWash.Gameplay
         [Header("Motion")]
         [SerializeField] float dropHeight = 3f;
         [SerializeField] float dropDuration = 0.6f;
-        [SerializeField] float celebrateDuration = 0.6f;
-        [SerializeField] float exitDuration = 0.45f;
-        [SerializeField] Vector3 exitOffset = new Vector3(2.5f, -0.4f, 0f);
+        [SerializeField] float celebrateDuration = 0.55f;
+        [SerializeField] float splashDropDuration = 0.28f;
+        [SerializeField] float exitDuration = 1.05f;
+        [SerializeField] Vector3 exitOffset = new Vector3(0f, -1.65f, -1.05f);
 
         readonly HashSet<DuckType> rollableSecrets = new HashSet<DuckType>();
-        float arrivalTime;
+        AreaView areas;
+        float parElapsed;
+        bool timingPar;
         DuckType requested;
 
         /// <summary>Coins paid per cleaned duck. Driven by the Duck Value upgrade.</summary>
@@ -82,6 +89,15 @@ namespace DuckWash.Gameplay
 
         /// <summary>Every duck washed, by hand and by machine (the goal counter).</summary>
         public int DucksCleaned { get; private set; }
+
+        /// <summary>Seconds left for a Kusursuz (+50%) wash on the current duck (0 when expired or no duck).</summary>
+        public float ParTimeRemaining => timingPar && CurrentType != null ? Mathf.Max(0f, CurrentType.ParTime - parElapsed) : 0f;
+
+        /// <summary>Par time limit of the current duck.</summary>
+        public float ParTimeTotal => CurrentType != null ? CurrentType.ParTime : 0f;
+
+        /// <summary>True while a duck is in the tub and can still earn the Kusursuz bonus.</summary>
+        public bool IsWithinParTime => timingPar && CurrentType != null && parElapsed <= CurrentType.ParTime;
 
         /// <summary>True while the tub is empty and ready for the next duck from the glass.</summary>
         public bool WaitingForDuck { get; private set; }
@@ -112,6 +128,9 @@ namespace DuckWash.Gameplay
 
         /// <summary>Raised just before DuckCleaned when the duck was cleaned within its par time, with the bonus coins.</summary>
         public event Action<int> PerfectWash;
+
+        /// <summary>Raised when a duck splashes into the bathwater (arrival or post-clean plunge), with the splash world position.</summary>
+        public event Action<Vector3> DuckSplashed;
 
         public int RewardFor(DuckType type) =>
             Mathf.RoundToInt(coinsPerDuck * (type != null ? type.RewardMultiplier : 1f) * BoostMultiplier);
@@ -153,7 +172,15 @@ namespace DuckWash.Gameplay
 
         void Start()
         {
+            areas = FindAnyObjectByType<AreaView>();
             StartCoroutine(RunLoop());
+        }
+
+        void Update()
+        {
+            if (!timingPar || CurrentDuck == null || CurrentDuck.IsComplete) return;
+            bool activeHand = (areas == null || (areas.Current == Area.Hand && !areas.IsMoving)) && !ModalPanel.AnyOpen;
+            if (activeHand) parElapsed += Time.deltaTime;
         }
 
         IEnumerator RunLoop()
@@ -181,17 +208,25 @@ namespace DuckWash.Gameplay
 
             yield return Animate(dropDuration, t =>
                 duckTransform.position = Vector3.LerpUnclamped(rest + Vector3.up * dropHeight, rest, EaseOutBounce(t)));
+            TriggerWaterSplash(rest, 0.7f);
             if (type.IsBoss && bossClip != null) sfxSource.PlayOneShot(bossClip);
-            arrivalTime = Time.time;
+            parElapsed = 0f;
+            timingPar = true;
             DuckArrived?.Invoke(type);
+
+            var bobbing = duck.GetComponent<DuckBobbing>();
+            if (bobbing == null) bobbing = duck.gameObject.AddComponent<DuckBobbing>();
+            bobbing.Begin(rest, brush);
 
             brush.Turntable = duck.GetComponent<DuckTurntable>();
             yield return new WaitUntil(() => duck.IsComplete);
+            bobbing.Stop();
+            timingPar = false;
             brush.Turntable = null;
 
             if (squeakClip != null) sfxSource.PlayOneShot(squeakClip);
             int reward = CurrentReward;
-            if (Time.time - arrivalTime <= type.ParTime)
+            if (parElapsed <= type.ParTime)
             {
                 int bonus = Mathf.Max(1, Mathf.RoundToInt(reward * PerfectBonus));
                 reward += bonus;
@@ -201,27 +236,60 @@ namespace DuckWash.Gameplay
             RecordWash(type, reward, false);
             DuckCleaned?.Invoke(duck, reward);
 
+            // 1. Happy clean jump & glow
             var duckRenderer = duck.GetComponent<MeshRenderer>();
             var block = new MaterialPropertyBlock();
+            Quaternion startRot = duckTransform.rotation;
             yield return Animate(celebrateDuration, t =>
             {
                 float pulse = Mathf.Sin(t * Mathf.PI);
-                duckTransform.position = rest + Vector3.up * (pulse * 0.35f);
-                duckTransform.localScale = baseScale * (1f + pulse * 0.2f);
+                duckTransform.position = rest + Vector3.up * (pulse * 0.34f);
+                duckTransform.localScale = baseScale * (1f + pulse * 0.18f);
                 duckRenderer.GetPropertyBlock(block);
                 block.SetFloat(GlowId, pulse);
                 duckRenderer.SetPropertyBlock(block);
             });
 
+            // 2. Plunge straight down into the bathwater with a splash ripple
+            Vector3 splashPoint = rest + new Vector3(0f, -0.24f, 0f);
+            yield return Animate(splashDropDuration, t =>
+            {
+                float fall = t * t;
+                duckTransform.position = Vector3.Lerp(rest, splashPoint, fall);
+                // Slight squash as it hits the water
+                float squash = t > 0.7f ? Mathf.Sin((t - 0.7f) / 0.3f * Mathf.PI) * 0.12f : 0f;
+                duckTransform.localScale = new Vector3(
+                    baseScale.x * (1f + squash),
+                    baseScale.y * (1f - squash),
+                    baseScale.z * (1f + squash));
+            });
+            duckTransform.localScale = baseScale;
+            TriggerWaterSplash(splashPoint, 1.0f);
+
+            // 3. Slowly sink & gently drift downward off the bottom of the screen
+            Vector3 sinkEnd = rest + exitOffset;
             yield return Animate(exitDuration, t =>
             {
-                float eased = t * t;
-                duckTransform.position = Vector3.Lerp(rest, rest + exitOffset, eased);
-                duckTransform.localScale = baseScale * Mathf.Lerp(1f, 0.6f, eased);
+                // Smooth slow ease downward so it feels buoyant and relaxing
+                float eased = t * t * (1.4f - 0.4f * t);
+                Vector3 pos = Vector3.Lerp(splashPoint, sinkEnd, eased);
+                pos.y += Mathf.Sin(t * Mathf.PI * 2.5f) * 0.03f * (1f - t);
+                duckTransform.position = pos;
+                float wobble = Mathf.Sin(t * Mathf.PI * 2.2f) * 8f * (1f - t * 0.4f);
+                duckTransform.rotation = startRot * Quaternion.Euler(t * 16f, 0f, wobble);
+                duckTransform.localScale = baseScale * Mathf.Lerp(1f, 0.76f, eased);
             });
 
             CurrentDuck = null;
             Destroy(duck.gameObject);
+        }
+
+        void TriggerWaterSplash(Vector3 worldPos, float strength)
+        {
+            Shader.SetGlobalFloat(WaterSplashTimeId, Time.time);
+            Shader.SetGlobalFloat(WaterSplashStrengthId, strength);
+            Shader.SetGlobalVector(WaterSplashPosId, new Vector4(worldPos.x, worldPos.z, 0f, 0f));
+            DuckSplashed?.Invoke(worldPos);
         }
 
         /// <summary>The boss type (every 10th duck put behind the glass).</summary>

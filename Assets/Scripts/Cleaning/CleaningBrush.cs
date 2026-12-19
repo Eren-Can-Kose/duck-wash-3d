@@ -17,9 +17,9 @@ namespace DuckWash.Cleaning
 
         [SerializeField] Camera viewCamera;
         [SerializeField, Tooltip("Object spun when dragging outside of it.")] DuckTurntable turntable;
-        [SerializeField, Tooltip("Brush radius in world units. Overridden by the Brush Radius upgrade.")] float radius = 0.15f;
+        [SerializeField, Tooltip("Brush radius in world units. Overridden by the Brush Radius upgrade.")] float radius = 0.22f;
         [SerializeField, Tooltip("How much a point under the brush centre is cleaned per second (1 = fully clean in one second). Overridden by the Cleaning Power upgrade.")]
-        float strength = 8f;
+        float strength = 16.25f;
         [SerializeField] float maxRayDistance = 50f;
         [SerializeField, Tooltip("Layers the brush ray can hit (area hotspots are left out).")] LayerMask rayMask = ~0;
         [SerializeField, Tooltip("A press that starts on these layers (the glass) neither scrubs nor rotates.")] LayerMask blockMask;

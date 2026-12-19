@@ -51,15 +51,16 @@ public static partial class SceneSetup
         UpgradeDefinition wSlots = Machine("WasherSlots", "washer.slots", "Paralel Yuva", "Aynı anda yıkanan ördek.", "bubbles", 3, 300000, 6f);
         UpgradeDefinition wValue = Machine("WasherValue", "washer.value", "Yıkama Değeri", "Makinede yıkanan ördeğin altını.", "money_bag", 30, 250, 1.6f);
         UpgradeDefinition wQueue = Machine("WasherQueue", "washer.queue", "Sıra Kapasitesi", "Yıkayıcı önünde bekleyen ördek.", "duck", 30, 100, 1.35f);
-        ItemDefinition latch = FeedItem("6_Latch", "latch", "Kapı Mandalı", "Yıkamadan 3 sn sonra sıradaki ördek kendiliğinden gelir.", 2000, 3f);
+        ItemDefinition latch = FeedItem("6_Latch", "latch", "Kapı Mandalı", "Yıkamadan 2 sn sonra sıradaki ördek kendiliğinden gelir.", 2000, 2f);
         ItemDefinition springLid = FeedItem("7_SpringLid", "spring_lid", "Yaylı Kapak", "Sıradaki ördek 1 sn sonra gelir.", 25000, 1f);
         ItemDefinition flow = FeedItem("8_Flow", "flow", "Sürekli Akış", "Sıradaki ördek hemen gelir.", 250000, 0f);
         AssetDatabase.SaveAssets();
         ItemDefinition spin = SpinItem("9_Turntable", "turntable", "Döner Tabla", "Ördek kendi kendine döner; basılı tutarken kirli yerleri süngerin altına getirir ve 2 kat hızlı temizler.", 1200, 80f, 2f);
         AssetDatabase.SaveAssets();
-        AddItems(items, latch, springLid, flow, spin);
+        AddItems(items, spin, latch, springLid, flow);
 
         // ── scene ──
+        Camera.main.clearFlags = CameraClearFlags.SolidColor;
         Camera.main.backgroundColor = new Color(0.984f, 0.937f, 0.953f); // tile background #FBEFF3
         GameObject factory = Child("Factory");
         BuildRoom(factory.transform);
@@ -91,9 +92,9 @@ public static partial class SceneSetup
         };
 
         Transform plates = ChildOf(factory.transform, "PlateAnchors");
-        Anchor(plates, "Hand", new Vector3(0f, 0.3f, -1.2f));
-        Anchor(plates, "Collector", CollectorPosition + new Vector3(0f, 0.3f, -1.9f));
-        Anchor(plates, "Washer", WasherPosition + new Vector3(0f, 0.3f, -2.4f));
+        Anchor(plates, "Hand", new Vector3(0f, 0.2f, -2.5f));
+        Anchor(plates, "Collector", CollectorPosition + new Vector3(-0.35f, 2.2f, 0.6f));
+        Anchor(plates, "Washer", WasherPosition + new Vector3(0.35f, 2.2f, 0.6f));
 
         // ── components ──
         var machines = Ensure<MachineUpgrades>(progression);
@@ -170,11 +171,18 @@ public static partial class SceneSetup
         Set(autoFeed, "station", station);
         Set(autoFeed, "items", items);
         Set(autoFeed, "machines", machines);
+        Set(autoFeed, "areas", areas);
         var autoSpin = Ensure<AutoSpin>(factory);
         Set(autoSpin, "brush", brush);
         Set(autoSpin, "items", items);
 
         Set(station, "glass", glass);
+        var stSo = new SerializedObject(station);
+        stSo.FindProperty("celebrateDuration").floatValue = 0.55f;
+        stSo.FindProperty("splashDropDuration").floatValue = 0.28f;
+        stSo.FindProperty("exitDuration").floatValue = 1.05f;
+        stSo.FindProperty("exitOffset").vector3Value = new Vector3(0f, -1.65f, -1.05f);
+        stSo.ApplyModifiedPropertiesWithoutUndo();
         var bso = new SerializedObject(brush);
         bso.FindProperty("rayMask").intValue = ~(1 << hotspotLayer);
         bso.FindProperty("blockMask").intValue = 1 << glassLayer;
@@ -192,7 +200,9 @@ public static partial class SceneSetup
         Set(offline, "collector", collector);
 
         Set(hud, "glass", glass);
+        Set(hud, "collector", collector);
         Set(hud, "washer", washer);
+        Set(hud, "collection", Object.FindAnyObjectByType<CollectionManager>());
         Set(hud, "areas", areas);
         Set(hud, "washerPopupPoint", popupPoint);
 
@@ -200,6 +210,107 @@ public static partial class SceneSetup
         Set(goal, "station", station);
         Set(goal, "wallet", wallet);
         Set(goal, "glass", glass);
+
+        // Controllable character, 1M Dirty Duck Mountain, panoramic back window, floor zones & carry upgrades
+        SetupWorkerAndMountain(factory.transform, station, items, glass, collector, washer, areas, goal, duckPrefab);
+
+        var store = Object.FindAnyObjectByType<DuckWash.Ads.StoreService>();
+        if (store != null)
+        {
+            Set(store, "station", station);
+            Set(store, "machines", machines);
+            Set(store, "collection", Object.FindAnyObjectByType<CollectionManager>());
+            var storeSo = new SerializedObject(store);
+            storeSo.FindProperty("productIdPrefix").stringValue = "com.duckwashstudio.duckwash3d.";
+            storeSo.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // Wire SoundBank + WashStation + ProgressChimes + CleaningFeedback + Item scrub loops to Assets/Audio/*.wav
+        var feedback = Object.FindAnyObjectByType<DuckWash.Feedback.CleaningFeedback>();
+        if (feedback != null)
+        {
+            AudioClip LoadClip(string file) => AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/" + file);
+
+            // WashStation squeak + boss arrival
+            Set(station, "squeakClip", LoadClip("squeak.wav"));
+            Set(station, "bossClip", LoadClip("boss_arrive.wav"));
+
+            // CleaningFeedback default scrub loop
+            var feedbackSrc = feedback.GetComponent<AudioSource>();
+            if (feedbackSrc != null)
+            {
+                feedbackSrc.clip = LoadClip("scrub_default.wav");
+                feedbackSrc.loop = true;
+                EditorUtility.SetDirty(feedbackSrc);
+            }
+
+            // ProgressChimes 25/50/75% + complete chimes
+            var chimes = feedback.GetComponent<DuckWash.Feedback.ProgressChimes>();
+            if (chimes != null)
+            {
+                Set(chimes, "chimeClip", LoadClip("progress_chime.wav"));
+                Set(chimes, "completeClip", LoadClip("complete_chime.wav"));
+            }
+
+            // Tool scrub loops
+            void WireToolLoop(string itemAsset, string wav)
+            {
+                var item = AssetDatabase.LoadAssetAtPath<ItemDefinition>(ItemDir + itemAsset);
+                if (item == null) return;
+                Set(item, "scrubLoop", LoadClip(wav));
+                EditorUtility.SetDirty(item);
+            }
+            WireToolLoop("0_Toothbrush.asset", "scrub_toothbrush.wav");
+            WireToolLoop("1_Sponge.asset", "scrub_sponge.wav");
+            WireToolLoop("2_PressureWasher.asset", "scrub_pressure.wav");
+            WireToolLoop("3_SonicBrush.asset", "scrub_sonic.wav");
+
+            var soundBank = Ensure<DuckWash.Feedback.SoundBank>(feedback.gameObject);
+            AudioSource MakeSource(string childName)
+            {
+                Transform child = ChildOf(feedback.transform, childName);
+                var src = Ensure<AudioSource>(child.gameObject);
+                src.playOnAwake = false;
+                src.spatialBlend = 0f;
+                return src;
+            }
+            Set(soundBank, "sfxSource", MakeSource("SfxSource"));
+            Set(soundBank, "bgmSource", MakeSource("BgmSource"));
+            Set(soundBank, "washerLoopSource", MakeSource("WasherLoopSource"));
+            Set(soundBank, "station", station);
+            Set(soundBank, "wallet", wallet);
+            Set(soundBank, "glassTap", glassTap);
+            Set(soundBank, "collector", collector);
+            Set(soundBank, "washer", washer);
+            Set(soundBank, "foam", Object.FindAnyObjectByType<FoamAbility>());
+            Set(soundBank, "orders", Object.FindAnyObjectByType<OrderManager>());
+            Set(soundBank, "daily", Object.FindAnyObjectByType<DuckWash.Progression.DailyRewards>());
+            Set(soundBank, "quests", Object.FindAnyObjectByType<DuckWash.Progression.QuestManager>());
+            Set(soundBank, "goal", goal);
+            Set(soundBank, "areas", areas);
+            Set(soundBank, "upgrades", Object.FindAnyObjectByType<UpgradeManager>());
+            Set(soundBank, "items", items);
+            Set(soundBank, "machines", machines);
+            Set(soundBank, "cosmetics", Object.FindAnyObjectByType<DuckWash.Cosmetics.CosmeticManager>());
+
+            // Wire all 16 SoundBank audio clips
+            Set(soundBank, "splashClip", LoadClip("splash.wav"));
+            Set(soundBank, "coinClip", LoadClip("coin.wav"));
+            Set(soundBank, "rareFoundClip", LoadClip("rare_found.wav"));
+            Set(soundBank, "perfectWashClip", LoadClip("perfect_wash.wav"));
+            Set(soundBank, "foamBurstClip", LoadClip("foam_burst.wav"));
+            Set(soundBank, "orderCompleteClip", LoadClip("order_complete.wav"));
+            Set(soundBank, "dailyRewardClip", LoadClip("daily_reward.wav"));
+            Set(soundBank, "collectorKachunkClip", LoadClip("collector_kachunk.wav"));
+            Set(soundBank, "washerHumLoop", LoadClip("washer_hum.wav"));
+            Set(soundBank, "glassTapClip", LoadClip("glass_tap.wav"));
+            Set(soundBank, "boilerSteamClip", LoadClip("boiler_steam.wav"));
+            Set(soundBank, "buttonPopClip", LoadClip("button_pop.wav"));
+            Set(soundBank, "buyClip", LoadClip("buy.wav"));
+            Set(soundBank, "milestoneFanfareClip", LoadClip("milestone_fanfare.wav"));
+            Set(soundBank, "endingMusicClip", LoadClip("ending_music.wav"));
+            Set(soundBank, "bgmClip", LoadClip("bgm_bathroom.wav"));
+        }
     }
 
     // ───────────── cleanup ─────────────
@@ -292,14 +403,24 @@ public static partial class SceneSetup
     {
         var so = new SerializedObject(items);
         SerializedProperty list = so.FindProperty("items");
-        foreach (ItemDefinition item in extra)
+        var all = new System.Collections.Generic.List<ItemDefinition>();
+        for (int i = 0; i < list.arraySize; i++)
         {
-            bool listed = false;
-            for (int i = 0; i < list.arraySize; i++) listed |= list.GetArrayElementAtIndex(i).objectReferenceValue == item;
-            if (listed) continue;
-            list.arraySize++;
-            list.GetArrayElementAtIndex(list.arraySize - 1).objectReferenceValue = item;
+            var existing = list.GetArrayElementAtIndex(i).objectReferenceValue as ItemDefinition;
+            if (existing != null && !all.Contains(existing)) all.Add(existing);
         }
+        foreach (ItemDefinition item in extra)
+            if (item != null && !all.Contains(item)) all.Add(item);
+
+        // Sort tools first by cost, then facilities by cost so affordable items like Döner Tabla (1.200) aren't buried below 250.000 items.
+        all.Sort((a, b) =>
+        {
+            int kindCmp = a.Kind.CompareTo(b.Kind);
+            return kindCmp != 0 ? kindCmp : a.Cost.CompareTo(b.Cost);
+        });
+
+        list.arraySize = all.Count;
+        for (int i = 0; i < all.Count; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = all[i];
         so.ApplyModifiedPropertiesWithoutUndo();
     }
 
@@ -450,12 +571,129 @@ public static partial class SceneSetup
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        // Glazed glossy porcelain finish on the tub + subtle chrome sheen on faucet parts + submerged chrome tub drain
+        PolishPorcelainTub(bathroom);
+        AddTubDrainDetails(bathroom);
+
         GameObject water = GameObject.Find("Water");
         if (water != null)
         {
             water.transform.position = new Vector3(0f, -0.36f, 0.48f);
             water.transform.localScale = new Vector3(1.66f, 4.45f, 1f);
+            var mf = water.GetComponent<MeshFilter>();
+            if (mf != null) mf.sharedMesh = SubdividedWaterMesh(32, 64);
         }
+    }
+
+    static void PolishPorcelainTub(Transform bathroom)
+    {
+        foreach (MeshRenderer mr in bathroom.GetComponentsInChildren<MeshRenderer>(true))
+        {
+            string n = mr.name.ToLowerInvariant();
+            if (n == "handtub" || n == "tubfloor" || n == "tubplinth" || n == "tubrim")
+            {
+                var mat = mr.sharedMaterial;
+                if (mat != null)
+                {
+                    if (mat.HasProperty("roughnessFactor")) mat.SetFloat("roughnessFactor", 0.11f);
+                    if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.89f);
+                    if (mat.HasProperty("metallicFactor")) mat.SetFloat("metallicFactor", 0.0f);
+                    EditorUtility.SetDirty(mat);
+                }
+            }
+            else if (n.Contains("faucet") || n.Contains("tap") || n.Contains("spout") || n.Contains("rail"))
+            {
+                var mat = mr.sharedMaterial;
+                if (mat != null)
+                {
+                    if (mat.HasProperty("roughnessFactor")) mat.SetFloat("roughnessFactor", 0.14f);
+                    if (mat.HasProperty("metallicFactor")) mat.SetFloat("metallicFactor", 0.92f);
+                    if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.88f);
+                    EditorUtility.SetDirty(mat);
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Adds a realistic submerged brushed-chrome bathtub drain, strainer crossbar, dark pipe recess,
+    /// and chrome overflow plate under the faucet so the refracting bathwater reveals authentic physical depth.
+    /// </summary>
+    static void AddTubDrainDetails(Transform bathroom)
+    {
+        Transform drainRoot = FreshChild(bathroom, "TubDrainDetails");
+        Material chrome = RealisticPbrGenerator.LitSolid("TubDrainChrome", new Color(0.84f, 0.87f, 0.90f), 0.95f, 0.96f);
+        Material holeDark = RealisticPbrGenerator.LitSolid("TubDrainHole", new Color(0.04f, 0.06f, 0.08f), 0.2f, 0.2f);
+        Material antiSlip = RealisticPbrGenerator.LitSolid("TubAntiSlip", new Color(0.76f, 0.80f, 0.83f), 0.48f, 0f);
+
+        // Submerged chrome drain bezel + dark drain interior + strainer bars (clearly refracts through the water!)
+        Vector3 drainPos = new Vector3(0f, -0.742f, 1.82f);
+        Part(PrimitiveType.Cylinder, drainRoot, drainPos, Vector3.zero, new Vector3(0.28f, 0.010f, 0.28f), chrome);
+        Part(PrimitiveType.Cylinder, drainRoot, drainPos + new Vector3(0f, 0.005f, 0f), Vector3.zero, new Vector3(0.19f, 0.008f, 0.19f), holeDark);
+        Part(PrimitiveType.Cube, drainRoot, drainPos + new Vector3(0f, 0.011f, 0f), Vector3.zero, new Vector3(0.19f, 0.006f, 0.026f), chrome);
+        Part(PrimitiveType.Cube, drainRoot, drainPos + new Vector3(0f, 0.011f, 0f), Vector3.zero, new Vector3(0.026f, 0.006f, 0.19f), chrome);
+
+        // Recessed porcelain anti-slip bath ribs along the tub floor (visibly bend & shimmer under the refracting water!)
+        for (int i = 0; i < 8; i++)
+        {
+            float z = -1.25f + i * 0.36f;
+            Part(PrimitiveType.Cube, drainRoot, new Vector3(0f, -0.744f, z), Vector3.zero, new Vector3(0.96f, 0.006f, 0.075f), antiSlip);
+        }
+
+        // Chrome circular overflow plate on the inner faucet wall just above the waterline
+        Part(PrimitiveType.Cylinder, drainRoot, new Vector3(0f, -0.18f, 2.66f), new Vector3(90f, 0f, 0f), new Vector3(0.15f, 0.015f, 0.15f), chrome);
+        Part(PrimitiveType.Cube, drainRoot, new Vector3(0f, -0.20f, 2.645f), Vector3.zero, new Vector3(0.09f, 0.022f, 0.015f), holeDark);
+    }
+
+    /// <summary>Creates/updates a subdivided unit quad (-0.5..0.5 in XY) so the water shader has smooth vertex ripples.</summary>
+    static Mesh SubdividedWaterMesh(int cols, int rows)
+    {
+        const string path = FactoryModelDir + "WaterSurfaceMesh.asset";
+        var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+        bool isNew = mesh == null;
+        if (isNew) mesh = new Mesh { name = "WaterSurfaceMesh" };
+        else mesh.Clear();
+
+        int vCount = (cols + 1) * (rows + 1);
+        var verts = new Vector3[vCount];
+        var norms = new Vector3[vCount];
+        var uvs = new Vector2[vCount];
+        int vi = 0;
+        for (int y = 0; y <= rows; y++)
+        {
+            float v = (float)y / rows;
+            for (int x = 0; x <= cols; x++)
+            {
+                float u = (float)x / cols;
+                verts[vi] = new Vector3(u - 0.5f, v - 0.5f, 0f);
+                norms[vi] = Vector3.back;
+                uvs[vi] = new Vector2(u, v);
+                vi++;
+            }
+        }
+        var tris = new int[cols * rows * 6];
+        int ti = 0;
+        for (int y = 0; y < rows; y++)
+        {
+            for (int x = 0; x < cols; x++)
+            {
+                int i = y * (cols + 1) + x;
+                tris[ti++] = i;
+                tris[ti++] = i + cols + 1;
+                tris[ti++] = i + 1;
+                tris[ti++] = i + 1;
+                tris[ti++] = i + cols + 1;
+                tris[ti++] = i + cols + 2;
+            }
+        }
+        mesh.vertices = verts;
+        mesh.normals = norms;
+        mesh.uv = uvs;
+        mesh.triangles = tris;
+        mesh.RecalculateBounds();
+        if (isNew) AssetDatabase.CreateAsset(mesh, path);
+        EditorUtility.SetDirty(mesh);
+        return mesh;
     }
 
     /// <summary>The glass collider, slot origin and inlet (the glass itself is part of the bathroom model).</summary>
